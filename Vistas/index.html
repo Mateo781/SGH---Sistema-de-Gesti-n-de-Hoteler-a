@@ -109,7 +109,7 @@
           <div class="status-indicator-ping"></div>
           <div>
             <div class="hotel-status-title">Temporada Alta 2026</div>
-            <div class="hotel-status-desc">Ocupación Actual: <strong>88.4%</strong></div>
+            <div class="hotel-status-desc">Ocupación Actual: <strong id="sidebar-occupancy-pct">0%</strong></div>
           </div>
         </div>
       </div>
@@ -137,16 +137,16 @@
         <div class="topbar-actions">
           <div class="quick-stat-bar">
             <div class="stat-bubble">
-              <span class="label">Check-ins Hoy</span>
-              <span class="val highlight">14</span>
+              <span class="label">En Estadía (Check-in)</span>
+              <span class="val highlight" id="topbar-checkins-hoy">0</span>
             </div>
             <div class="stat-bubble">
               <span class="label">Hab. Disponibles</span>
-              <span class="val">18 / 150</span>
+              <span class="val" id="topbar-hab-disponibles">0 / 0</span>
             </div>
             <div class="stat-bubble">
-              <span class="label">Ingreso Estimado Mes</span>
-              <span class="val navy">$148,250</span>
+              <span class="label">Ingreso Reservas Activas</span>
+              <span class="val navy" id="topbar-ingreso-mes">$0</span>
             </div>
           </div>
 
@@ -175,18 +175,18 @@
               </p>
               <div class="hero-metrics-strip">
                 <div class="strip-item">
-                  <span class="strip-number">98.2%</span>
-                  <span class="strip-label">Índice de Satisfacción</span>
+                  <span class="strip-number" id="hero-quality-score">0%</span>
+                  <span class="strip-label">Índice de Calidad</span>
                 </div>
                 <div class="strip-divider"></div>
                 <div class="strip-item">
-                  <span class="strip-number">24 min</span>
-                  <span class="strip-label">T. Medio Limpieza</span>
+                  <span class="strip-number" id="hero-suites-limpias">0 / 0</span>
+                  <span class="strip-label">Suites Limpias</span>
                 </div>
                 <div class="strip-divider"></div>
                 <div class="strip-item">
-                  <span class="strip-number">0 Pend.</span>
-                  <span class="strip-label">Incidencias Críticas</span>
+                  <span class="strip-number" id="hero-incidencias-pend">0 Pend.</span>
+                  <span class="strip-label">Incidencias Activas</span>
                 </div>
               </div>
             </div>
@@ -199,16 +199,16 @@
           <div class="metrics-grid">
             <div class="metric-card">
               <div class="metric-header">
-                <span class="metric-label">Reservas Confirmadas</span>
+                <span class="metric-label">Reservas Activas</span>
                 <div class="metric-icon-wrap">
                   <i class="ph-bold ph-bookmarks"></i>
                 </div>
               </div>
               <div class="metric-value-row">
-                <span class="metric-value" id="stat-total-reservas">132</span>
-                <span class="metric-badge positive"><i class="ph-bold ph-trend-up"></i> +12.4%</span>
+                <span class="metric-value" id="stat-total-reservas">0</span>
+                <span class="metric-badge positive" id="stat-reservas-badge"><i class="ph-bold ph-check-circle"></i> 0 confirmadas</span>
               </div>
-              <div class="metric-footer">6 pendientes de auditoría hoy</div>
+              <div class="metric-footer" id="stat-reservas-footer">0 pendientes de pago</div>
             </div>
 
             <div class="metric-card">
@@ -219,11 +219,11 @@
                 </div>
               </div>
               <div class="metric-value-row">
-                <span class="metric-value">88.4%</span>
-                <span class="metric-badge neutral">132 / 150 Suites</span>
+                <span class="metric-value" id="stat-ocupacion-pct">0%</span>
+                <span class="metric-badge neutral" id="stat-ocupacion-ratio">0 / 0 Suites</span>
               </div>
               <div class="progress-bar-wrap">
-                <div class="progress-bar-fill" style="width: 88.4%;"></div>
+                <div class="progress-bar-fill" id="stat-ocupacion-bar" style="width: 0%;"></div>
               </div>
             </div>
 
@@ -235,10 +235,10 @@
                 </div>
               </div>
               <div class="metric-value-row">
-                <span class="metric-value" id="stat-staff-count">24</span>
-                <span class="metric-badge info">4 Turnos</span>
+                <span class="metric-value" id="stat-staff-count">0</span>
+                <span class="metric-badge info" id="stat-staff-badge">0 Gerencia</span>
               </div>
-              <div class="metric-footer">Limpieza: 14 | Mantenimiento: 10</div>
+              <div class="metric-footer" id="stat-staff-breakdown">Limpieza: 0 | Mantenimiento: 0</div>
             </div>
 
             <div class="metric-card">
@@ -249,10 +249,10 @@
                 </div>
               </div>
               <div class="metric-value-row">
-                <span class="metric-value" id="stat-report-count">18</span>
-                <span class="metric-badge positive">Al día</span>
+                <span class="metric-value" id="stat-report-count">0</span>
+                <span class="metric-badge positive" id="stat-report-badge">Al día</span>
               </div>
-              <div class="metric-footer">Último informe enviado hoy</div>
+              <div class="metric-footer" id="stat-report-footer">Sin reportes registrados</div>
             </div>
           </div>
 
@@ -305,9 +305,9 @@
                   </div>
                   <div class="pulse-details">
                     <div class="pulse-title">Personal de Limpieza</div>
-                    <div class="pulse-sub">12 suites en preparación · 8 limpias y verificadas</div>
+                    <div class="pulse-sub" id="team-limpieza-sub">Cargando estado de suites...</div>
                   </div>
-                  <span class="pulse-status-badge active">Activo</span>
+                  <span class="pulse-status-badge active" id="team-limpieza-badge">Activo</span>
                 </div>
 
                 <div class="team-pulse-item">
@@ -316,9 +316,9 @@
                   </div>
                   <div class="pulse-details">
                     <div class="pulse-title">Encargados de Mantenimiento</div>
-                    <div class="pulse-sub">2 órdenes en curso (Suite 304, Piscina)</div>
+                    <div class="pulse-sub" id="team-mantenimiento-sub">Cargando incidencias técnicas...</div>
                   </div>
-                  <span class="pulse-status-badge warning">En Curso</span>
+                  <span class="pulse-status-badge warning" id="team-mantenimiento-badge">Al día</span>
                 </div>
 
                 <div class="team-pulse-item">
@@ -327,9 +327,9 @@
                   </div>
                   <div class="pulse-details">
                     <div class="pulse-title">Recepción & Clientes</div>
-                    <div class="pulse-sub">Check-in de comitiva diplomática 18:00hs</div>
+                    <div class="pulse-sub" id="team-recepcion-sub">Cargando movimientos de reservas...</div>
                   </div>
-                  <span class="pulse-status-badge active">Listo</span>
+                  <span class="pulse-status-badge active" id="team-recepcion-badge">Listo</span>
                 </div>
               </div>
 

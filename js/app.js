@@ -24,7 +24,8 @@ const SGH_STATE = {
   habitaciones: [],
   reservas: [],
   usuarios: [],
-  reportes: []
+  reportes: [],
+  incidencias: []
 };
 
 const SUITE_AUDIT_CRITERIA = [
@@ -88,17 +89,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function loadManagerData() {
   try {
-    const [users, resData, habData, repData] = await Promise.all([
+    const [users, resData, habData, repData, incData] = await Promise.all([
       SGH_DB.getUsers(),
       SGH_DB.request('/api/reservas'),
       SGH_DB.request('/api/habitaciones'),
-      SGH_DB.request('/api/reportes')
+      SGH_DB.request('/api/reportes'),
+      SGH_DB.request('/api/incidencias')
     ]);
 
     SGH_STATE.usuarios = users || [];
     SGH_STATE.reservas = resData.ok ? (resData.reservas || []) : [];
     SGH_STATE.habitaciones = habData.ok ? (habData.habitaciones || []) : [];
     SGH_STATE.reportes = repData.ok ? (repData.reportes || []) : [];
+    SGH_STATE.incidencias = incData.ok ? (incData.incidencias || []) : [];
 
     renderAllViews();
   } catch (err) {
@@ -205,29 +208,98 @@ function renderAllViews() {
 }
 
 function updateBadgesAndCounters() {
-  const activasCount = SGH_STATE.reservas.filter(r => r.estado !== 'CANCELADA').length;
-  const badgeRes = document.getElementById('badge-active-reservas');
-  if (badgeRes) badgeRes.textContent = activasCount;
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
 
-  const statRes = document.getElementById('stat-total-reservas');
-  if (statRes) statRes.textContent = activasCount;
+  const reservasActivas = SGH_STATE.reservas.filter(r => r.estado !== 'CANCELADA');
+  const activasCount = reservasActivas.length;
+  const confirmadasCount = SGH_STATE.reservas.filter(r => r.estado === 'CONFIRMADA').length;
+  const checkInCount = SGH_STATE.reservas.filter(r => r.estado === 'CHECK_IN').length;
+  const pendientesPagoCount = SGH_STATE.reservas.filter(r => r.estado === 'PENDIENTE_PAGO').length;
+  const ingresoTotal = reservasActivas.reduce((sum, r) => sum + (Number(r.monto) || 0), 0);
 
-  const statStaff = document.getElementById('stat-staff-count');
-  if (statStaff) statStaff.textContent = SGH_STATE.usuarios.filter(u => u.rol !== 'CLIENTE' && u.estado === 'ACTIVO').length;
+  setText('badge-active-reservas', activasCount);
+  setText('stat-total-reservas', activasCount);
+  setText('stat-reservas-badge', `${confirmadasCount} confirmadas`);
+  setText('stat-reservas-footer', `${pendientesPagoCount} pendiente${pendientesPagoCount === 1 ? '' : 's'} de pago · ${checkInCount} en estadía`);
 
-  const statRep = document.getElementById('stat-report-count');
-  if (statRep) statRep.textContent = SGH_STATE.reportes.length;
+  // Habitaciones y ocupación desde BD
+  const totalSuites = SGH_STATE.habitaciones.length;
+  const occupiedSuites = SGH_STATE.habitaciones.filter(h => h.estado === 'OCUPADA').length;
+  const availableSuites = SGH_STATE.habitaciones.filter(h => h.estado === 'DISPONIBLE').length;
+  const occupancyPct = totalSuites ? Math.round((occupiedSuites / totalSuites) * 1000) / 10 : 0;
+  const avgQuality = totalSuites
+    ? Math.round(SGH_STATE.habitaciones.reduce((acc, h) => acc + (h.audit?.puntaje || 0), 0) / totalSuites)
+    : 0;
 
-  const cAll = document.getElementById('count-all-users');
-  if (cAll) cAll.textContent = SGH_STATE.usuarios.length;
-  const cGer = document.getElementById('count-gerentes');
-  if (cGer) cGer.textContent = SGH_STATE.usuarios.filter(u => u.rol === 'GERENTE').length;
-  const cLimp = document.getElementById('count-limpieza');
-  if (cLimp) cLimp.textContent = SGH_STATE.usuarios.filter(u => u.rol === 'LIMPIEZA').length;
-  const cMant = document.getElementById('count-mantenimiento');
-  if (cMant) cMant.textContent = SGH_STATE.usuarios.filter(u => u.rol === 'MANTENIMIENTO').length;
-  const cCli = document.getElementById('count-clientes');
-  if (cCli) cCli.textContent = SGH_STATE.usuarios.filter(u => u.rol === 'CLIENTE').length;
+  setText('sidebar-occupancy-pct', `${occupancyPct}%`);
+  setText('topbar-checkins-hoy', checkInCount);
+  setText('topbar-hab-disponibles', `${availableSuites} / ${totalSuites}`);
+  setText('topbar-ingreso-mes', `$${ingresoTotal.toLocaleString()}`);
+
+  setText('stat-ocupacion-pct', `${occupancyPct}%`);
+  setText('stat-ocupacion-ratio', `${occupiedSuites} / ${totalSuites} Suites`);
+  const occBar = document.getElementById('stat-ocupacion-bar');
+  if (occBar) occBar.style.width = `${occupancyPct}%`;
+
+  // Personal y usuarios desde BD
+  const staffActivos = SGH_STATE.usuarios.filter(u => u.rol !== 'CLIENTE' && u.estado === 'ACTIVO');
+  const limpiezaActivos = staffActivos.filter(u => u.rol === 'LIMPIEZA').length;
+  const mantActivos = staffActivos.filter(u => u.rol === 'MANTENIMIENTO').length;
+  const gerenteActivos = staffActivos.filter(u => u.rol === 'GERENTE').length;
+
+  setText('stat-staff-count', staffActivos.length);
+  setText('stat-staff-badge', `${gerenteActivos} Gerencia`);
+  setText('stat-staff-breakdown', `Limpieza: ${limpiezaActivos} | Mantenimiento: ${mantActivos}`);
+
+  // Reportes desde BD
+  setText('stat-report-count', SGH_STATE.reportes.length);
+  const latestRep = SGH_STATE.reportes[0];
+  setText('stat-report-footer', latestRep ? `Último: ${latestRep.id} (${latestRep.fecha})` : 'Sin reportes registrados');
+
+  // Hero strip desde BD
+  const suitesLimpias = SGH_STATE.habitaciones.filter(h => h.limpiezaEstado === 'LIMPIA').length;
+  const suitesEnPrep = SGH_STATE.habitaciones.filter(h => h.limpiezaEstado === 'PENDIENTE' || h.limpiezaEstado === 'EN_LIMPIEZA').length;
+  const openIncidencias = SGH_STATE.incidencias.filter(i => i.estado !== 'RESUELTO');
+
+  setText('hero-quality-score', `${avgQuality}%`);
+  setText('hero-suites-limpias', `${suitesLimpias} / ${totalSuites}`);
+  setText('hero-incidencias-pend', `${openIncidencias.length} Pend.`);
+
+  // Sincronización de equipos desde BD
+  setText('team-limpieza-sub', `${suitesEnPrep} en preparación · ${suitesLimpias} limpias y verificadas`);
+  setText('team-limpieza-badge', suitesEnPrep > 0 ? 'En Turno' : 'Al Día');
+
+  const incLocations = openIncidencias.slice(0, 2).map(i => i.habitacion || i.ubicacion || i.id).join(', ');
+  setText(
+    'team-mantenimiento-sub',
+    openIncidencias.length > 0
+      ? `${openIncidencias.length} orden${openIncidencias.length === 1 ? '' : 'es'} activa${openIncidencias.length === 1 ? '' : 's'} (${incLocations})`
+      : 'Sin incidencias técnicas pendientes'
+  );
+  const mantBadgeEl = document.getElementById('team-mantenimiento-badge');
+  if (mantBadgeEl) {
+    mantBadgeEl.textContent = openIncidencias.length > 0 ? 'En Curso' : 'Al Día';
+    mantBadgeEl.className = `pulse-status-badge ${openIncidencias.length > 0 ? 'warning' : 'active'}`;
+  }
+
+  const nextRes = reservasActivas.find(r => r.estado === 'CONFIRMADA') || reservasActivas[0];
+  setText(
+    'team-recepcion-sub',
+    nextRes
+      ? `${checkInCount} en estadía · Próximo: ${nextRes.huesped} (${nextRes.checkIn})`
+      : 'Sin reservas activas registradas'
+  );
+  setText('team-recepcion-badge', checkInCount > 0 ? 'Activo' : 'Listo');
+
+  // Contadores de usuarios
+  setText('count-all-users', SGH_STATE.usuarios.length);
+  setText('count-gerentes', SGH_STATE.usuarios.filter(u => u.rol === 'GERENTE').length);
+  setText('count-limpieza', SGH_STATE.usuarios.filter(u => u.rol === 'LIMPIEZA').length);
+  setText('count-mantenimiento', SGH_STATE.usuarios.filter(u => u.rol === 'MANTENIMIENTO').length);
+  setText('count-clientes', SGH_STATE.usuarios.filter(u => u.rol === 'CLIENTE').length);
 }
 
 function renderOverviewReservas() {
@@ -718,7 +790,35 @@ async function submitGenerateReport(e) {
 function downloadReportSimulated(reportId) {
   const rep = SGH_STATE.reportes.find(r => r.id === reportId);
   if (!rep) return;
-  showToast(`Descargando certificado oficial PDF de ${rep.id}...`);
+
+  const content = [
+    '============================================================',
+    '620 SGH - SISTEMA DE GESTIÓN HOTELERA | REPORTE DE AUDITORÍA',
+    '============================================================',
+    `Referencia:     ${rep.id}`,
+    `Título:         ${rep.titulo}`,
+    `Categoría:      ${rep.categoria}`,
+    `Fecha Emisión:  ${rep.fecha}`,
+    `Generado Por:   ${rep.generadoPor}`,
+    `Destinatarios:  ${rep.destinatarios}`,
+    `Estado Envío:   ${rep.estadoEnvio}`,
+    '------------------------------------------------------------',
+    'RESUMEN EJECUTIVO:',
+    rep.resumen || 'Sin resumen registrado.',
+    '============================================================'
+  ].join('\n');
+
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${rep.id}_reporte_sgh.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast(`Reporte ${rep.id} descargado desde el archivo de sgh_620.`);
 }
 
 // =============================================================================
