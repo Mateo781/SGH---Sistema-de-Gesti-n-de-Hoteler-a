@@ -1,0 +1,12 @@
+{
+  "name": "sgh-620",
+  "version": "1.0.0",
+  "description": "620 SGH - Sistema de Gestion Hotelera conectado a MySQL (sgh_620)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.11.5"
+  }
+}

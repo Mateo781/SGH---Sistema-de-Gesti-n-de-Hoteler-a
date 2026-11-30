@@ -1,16 +1,17 @@
 /**
  * SGH - SISTEMA DE GESTIÓN HOTELERA | 620 SGH LUXURY
- * Dashboard Ejecutivo del Gerente
- * 
+ * Dashboard Ejecutivo del Gerente conectado a MySQL (sgh_620)
+ *
  * Implementación de Casos de Uso del Diagrama UML de Gerente:
  * 1. Gestionar Reservas (<<include>> Auditar Reservas, <<extend>> Cancelar Reserva Manualmente)
- * 2. Gestionar Usuarios en Lista/Tabla (<<include>> Asignar Roles, <<extend>> Inhabilitar Usuario)
- * 3. Consultar / Generar Reporte (<<include>> Enviar Reporte, <<include>> Consultar Historial de Reportes)
- * 4. Soporte Responsive para Dispositivos Móviles y Escritorio
+ * 2. Auditar Suites (Checklist, tarifa, dictamen y coordinación con Limpieza/Mantenimiento)
+ * 3. Gestionar Usuarios en Lista/Tabla (<<include>> Asignar Roles, <<extend>> Inhabilitar Usuario)
+ * 4. Consultar / Generar Reporte (<<include>> Enviar Reporte, <<include>> Consultar Historial de Reportes)
+ * 5. Soporte Responsive para Dispositivos Móviles y Escritorio
  */
 
 // =============================================================================
-// 1. ESTADO DE LA APLICACIÓN (DATOS REALISTAS DE ALTA CALIDAD)
+// 1. ESTADO DE LA APLICACIÓN (CARGADO DESDE MYSQL sgh_620)
 // =============================================================================
 
 const SGH_STATE = {
@@ -18,304 +19,92 @@ const SGH_STATE = {
   activeRoleFilter: 'ALL',
   activeSuiteStatusFilter: 'ALL',
   suitesViewMode: 'grid',
-  currentManagerName: 'Lic. Mateo González',
-  suiteAudits: {},
+  currentManagerName: '',
   activeAuditCriteria: {},
-  
-  // Reservas activas y en auditoría
-  reservas: [
-    {
-      id: 'RES-8921',
-      huesped: 'Conde Alessandro Vieri',
-      email: 'a.vieri@florenceholding.it',
-      telefono: '+39 055 918234',
-      habitacion: '501 - Penthouse Imperial',
-      categoria: 'Royal Master Suite',
-      checkIn: '26 Oct 2026',
-      checkOut: '31 Oct 2026',
-      noches: 5,
-      monto: 12500,
-      estado: 'CHECK_IN', // CHECK_IN | CONFIRMADA | PENDIENTE_PAGO | CANCELADA
-      estadoPago: 'PAGADO',
-      metodoPago: 'Transferencia Amex Platinum',
-      auditLog: [
-        { fecha: '20 Oct 2026, 14:10', accion: 'Reserva creada vía Portal Cliente' },
-        { fecha: '20 Oct 2026, 14:15', accion: 'Pago de garantía completado ($12,500.00)' },
-        { fecha: '26 Oct 2026, 12:30', accion: 'Suite inspeccionada y entregada con amenidades especiales' },
-        { fecha: '26 Oct 2026, 13:45', accion: 'Check-in presencial validado con pasaporte diplomático' }
-      ]
-    },
-    {
-      id: 'RES-8922',
-      huesped: 'Dra. Elena Rostova',
-      email: 'elena.rostova@geneva-health.ch',
-      telefono: '+41 22 710 4920',
-      habitacion: '404 - Suite Embajador',
-      categoria: 'Executive Corner Suite',
-      checkIn: '27 Oct 2026',
-      checkOut: '02 Nov 2026',
-      noches: 6,
-      monto: 7800,
-      estado: 'CONFIRMADA',
-      estadoPago: 'PAGADO',
-      metodoPago: 'Tarjeta Corporativa Visa Signature',
-      auditLog: [
-        { fecha: '22 Oct 2026, 09:20', accion: 'Reserva confirmada con tarifa corporativa' },
-        { fecha: '22 Oct 2026, 09:25', accion: 'Cobro verificado satisfactoriamente' }
-      ]
-    },
-    {
-      id: 'RES-8923',
-      huesped: 'Arq. Santiago Bilbao & Familia',
-      email: 'santiago@bilbaostudio.es',
-      telefono: '+34 914 883 112',
-      habitacion: '302 - Gran Terraza Jardín',
-      categoria: 'Deluxe Family Suite',
-      checkIn: '28 Oct 2026',
-      checkOut: '01 Nov 2026',
-      noches: 4,
-      monto: 4400,
-      estado: 'CONFIRMADA',
-      estadoPago: 'PAGADO',
-      metodoPago: 'Mastercard Black',
-      auditLog: [
-        { fecha: '24 Oct 2026, 18:02', accion: 'Reserva directa con solicitud de cuna y servicio de transfers' }
-      ]
-    },
-    {
-      id: 'RES-8924',
-      huesped: 'Marcus Sterling',
-      email: 'm.sterling@capital-partners.co.uk',
-      telefono: '+44 20 7946 0912',
-      habitacion: '205 - Vista al Lago',
-      categoria: 'Premium King Room',
-      checkIn: '29 Oct 2026',
-      checkOut: '31 Oct 2026',
-      noches: 2,
-      monto: 1950,
-      estado: 'PENDIENTE_PAGO',
-      estadoPago: 'PENDIENTE',
-      metodoPago: 'En espera de liquidación bancaria SWIFT',
-      auditLog: [
-        { fecha: '25 Oct 2026, 11:40', accion: 'Pre-reserva efectuada. Vencimiento de plazo en 24h' }
-      ]
-    },
-    {
-      id: 'RES-8925',
-      huesped: 'Valentin Laurent',
-      email: 'v.laurent@luxury-spirits.fr',
-      telefono: '+33 1 42 68 55 00',
-      habitacion: '410 - Suite Ejecutiva',
-      categoria: 'Executive Corner Suite',
-      checkIn: '30 Oct 2026',
-      checkOut: '04 Nov 2026',
-      noches: 5,
-      monto: 6500,
-      estado: 'CONFIRMADA',
-      estadoPago: 'PAGADO',
-      metodoPago: 'Amex Centurion',
-      auditLog: [
-        { fecha: '25 Oct 2026, 16:15', accion: 'Reserva asegurada con paquete gastronómico' }
-      ]
-    },
-    {
-      id: 'RES-8920',
-      huesped: 'Kenji Takahashi',
-      email: 'takahashi.k@tokyotech.jp',
-      telefono: '+81 3 5555 0143',
-      habitacion: '314 - Deluxe Superior',
-      categoria: 'Deluxe Room',
-      checkIn: '25 Oct 2026',
-      checkOut: '28 Oct 2026',
-      noches: 3,
-      monto: 2700,
-      estado: 'CANCELADA',
-      estadoPago: 'REEMBOLSADO',
-      metodoPago: 'Reembolso total gerencial ejecutado',
-      auditLog: [
-        { fecha: '23 Oct 2026, 10:00', accion: 'Reserva creada' },
-        { fecha: '25 Oct 2026, 08:30', accion: 'Cancelación manual gerencial por reprogramación de vuelo' }
-      ]
-    }
-  ],
-
-  // Usuarios del sistema con roles SGH (Gerente, Cliente, Limpieza, Mantenimiento)
-  usuarios: [
-    {
-      id: 'USR-001',
-      nombre: 'Lic. Mateo González',
-      email: 'mateo.gonzalez@620sgh.com',
-      rol: 'GERENTE',
-      departamento: 'Dirección General & Operaciones',
-      estado: 'ACTIVO',
-      ultimoAcceso: 'Ahora mismo',
-      iniciales: 'MG'
-    },
-    {
-      id: 'USR-002',
-      nombre: 'Clara Domínguez',
-      email: 'c.dominguez@620sgh.com',
-      rol: 'GERENTE',
-      departamento: 'Gerencia de Finanzas & Auditoría',
-      estado: 'ACTIVO',
-      ultimoAcceso: 'Hoy, 10:15',
-      iniciales: 'CD'
-    },
-    {
-      id: 'USR-003',
-      nombre: 'Rosaura Mendez',
-      email: 'r.mendez@620sgh.com',
-      rol: 'LIMPIEZA',
-      departamento: 'Housekeeping Pisos 3 y 4',
-      estado: 'ACTIVO',
-      ultimoAcceso: 'Hoy, 13:20',
-      iniciales: 'RM'
-    },
-    {
-      id: 'USR-004',
-      nombre: 'Carmen Peralta',
-      email: 'carmen.p@620sgh.com',
-      rol: 'LIMPIEZA',
-      departamento: 'Housekeeping Turno Matutino',
-      estado: 'ACTIVO',
-      ultimoAcceso: 'Hoy, 14:00',
-      iniciales: 'CP'
-    },
-    {
-      id: 'USR-005',
-      nombre: 'Javier Morales',
-      email: 'j.morales@620sgh.com',
-      rol: 'LIMPIEZA',
-      departamento: 'Housekeeping Penthouse',
-      estado: 'INHABILITADO',
-      ultimoAcceso: 'Hace 3 días',
-      iniciales: 'JM'
-    },
-    {
-      id: 'USR-006',
-      nombre: 'Ing. Roberto Benítez',
-      email: 'r.benitez@620sgh.com',
-      rol: 'MANTENIMIENTO',
-      departamento: 'Jefatura de Mantenimiento & Clima',
-      estado: 'ACTIVO',
-      ultimoAcceso: 'Hoy, 12:45',
-      iniciales: 'RB'
-    },
-    {
-      id: 'USR-007',
-      nombre: 'Darío Navarro',
-      email: 'd.navarro@620sgh.com',
-      rol: 'MANTENIMIENTO',
-      departamento: 'Electromecánica & Bombas',
-      estado: 'ACTIVO',
-      ultimoAcceso: 'Hoy, 09:12',
-      iniciales: 'DN'
-    },
-    {
-      id: 'USR-008',
-      nombre: 'Emilio Varela',
-      email: 'e.varela@620sgh.com',
-      rol: 'MANTENIMIENTO',
-      departamento: 'Servicios Edilicios',
-      estado: 'ACTIVO',
-      ultimoAcceso: 'Ayer, 18:30',
-      iniciales: 'EV'
-    },
-    {
-      id: 'USR-009',
-      nombre: 'Sr. George H. Vance',
-      email: 'g.vance@vanceholdings.com',
-      rol: 'CLIENTE',
-      departamento: 'Huésped Frecuente',
-      estado: 'ACTIVO',
-      ultimoAcceso: '24 Oct 2026',
-      iniciales: 'GV'
-    },
-    {
-      id: 'USR-010',
-      nombre: 'Madame Sophie Delacroix',
-      email: 's.delacroix@parisart.fr',
-      rol: 'CLIENTE',
-      departamento: 'Membresía Presidencial',
-      estado: 'ACTIVO',
-      ultimoAcceso: '20 Oct 2026',
-      iniciales: 'SD'
-    }
-  ],
-
-  // Historial de reportes generados y enviados
-  reportes: [
-    {
-      id: 'REP-2026-104',
-      titulo: 'Auditoría Mensual de Ocupación & RevPAR',
-      categoria: 'Ocupación & Reservas',
-      fecha: '26 Oct 2026, 17:30',
-      generadoPor: 'Lic. Mateo González',
-      destinatarios: 'directorio@620sgh.com',
-      estadoEnvio: 'ENVIADO',
-      resumen: 'Ocupación media del 88.4%. Mayor demanda en suites Penthouse y Master.'
-    },
-    {
-      id: 'REP-2026-103',
-      titulo: 'Consolidado Financiero Cierre Q3 & Proyección Q4',
-      categoria: 'Financiero & Ingresos',
-      fecha: '24 Oct 2026, 11:15',
-      generadoPor: 'Clara Domínguez',
-      destinatarios: 'auditoria@620sgh.com',
-      estadoEnvio: 'ENVIADO',
-      resumen: 'Superávit operativo del 18.5% respecto a metas trimestrales.'
-    },
-    {
-      id: 'REP-2026-102',
-      titulo: 'Informe de Eficiencia Operativa Housekeeping & Tiempos',
-      categoria: 'Operaciones & Limpieza',
-      fecha: '21 Oct 2026, 16:40',
-      generadoPor: 'Lic. Mateo González',
-      destinatarios: 'operaciones@620sgh.com',
-      estadoEnvio: 'ENVIADO',
-      resumen: 'Tiempo promedio de limpieza reducido a 24 minutos por habitación estándar.'
-    },
-    {
-      id: 'REP-2026-101',
-      titulo: 'Reporte Técnico de Mantenimiento de Climatización Central',
-      categoria: 'Mantenimiento & Incidencias',
-      fecha: '18 Oct 2026, 09:20',
-      generadoPor: 'Lic. Mateo González',
-      destinatarios: 'mantenimiento@620sgh.com',
-      estadoEnvio: 'ENVIADO',
-      resumen: 'Certificación de calderas y chillers efectuada conforme a normativa.'
-    }
-  ]
+  habitaciones: [],
+  reservas: [],
+  usuarios: [],
+  reportes: []
 };
+
+const SUITE_AUDIT_CRITERIA = [
+  {
+    key: 'higiene',
+    titulo: 'Higiene, Blancos y Presentación (Housekeeping)',
+    detalle: 'Tendido 1000 hilos, desinfección de mármol, sanitarios y aromatización ambiental.'
+  },
+  {
+    key: 'climatizacion',
+    titulo: 'Climatización, Iluminación y Domótica',
+    detalle: 'Fan-coil calibrado a 21°C, cortinas motorizadas y escenas LED operativas.'
+  },
+  {
+    key: 'seguridad',
+    titulo: 'Seguridad Electrónica y Accesos RFID',
+    detalle: 'Cerradura RFID sincronizada, caja fuerte ejecutiva y detectores de humo.'
+  },
+  {
+    key: 'amenidades',
+    titulo: 'Amenidades VIP, Minibar y Cava',
+    detalle: 'Reposición completa de cortesías, cristalería fina y sellos de garantía.'
+  },
+  {
+    key: 'mobiliario',
+    titulo: 'Integridad Edilicia, Grifería y Terraza',
+    detalle: 'Mobiliario sin desgaste, ausencia de fugas y drenaje óptimo en hidromasaje.'
+  }
+];
 
 // =============================================================================
 // 2. INICIALIZACIÓN Y NAVEGACIÓN RESPONSIVE
 // =============================================================================
 
-document.addEventListener('DOMContentLoaded', () => {
-  if (window.SGH_DB) {
-    const activeUser = SGH_DB.requireAuth(['GERENTE']);
-    if (!activeUser) return;
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!window.SGH_DB) return;
+  const activeUser = await SGH_DB.requireAuth(['GERENTE']);
+  if (!activeUser) return;
 
-    SGH_STATE.usuarios = SGH_DB.getUsers();
-    SGH_STATE.currentManagerName = activeUser.nombre;
-    const avatarEl = document.querySelector('.user-avatar');
-    const nameEl = document.querySelector('.user-name');
-    if (avatarEl) avatarEl.textContent = activeUser.iniciales;
-    if (nameEl) nameEl.textContent = activeUser.nombre;
+  SGH_STATE.currentManagerName = activeUser.nombre;
+  const avatarEl = document.querySelector('.user-avatar');
+  const nameEl = document.querySelector('.user-name');
+  if (avatarEl) avatarEl.textContent = activeUser.iniciales;
+  if (nameEl) nameEl.textContent = activeUser.nombre;
 
-    const logoutBtn = document.querySelector('.user-logout-btn');
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', () => SGH_DB.logout());
-    }
+  const logoutBtn = document.querySelector('.user-logout-btn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      SGH_DB.logout().finally(() => {
+        window.location.href = 'login.html';
+      });
+    });
   }
 
-  loadSuitesAuditState();
   initNavigation();
   initMobileDrawer();
-  renderAllViews();
   setupEventListeners();
+  await loadManagerData();
 });
+
+async function loadManagerData() {
+  try {
+    const [users, resData, habData, repData] = await Promise.all([
+      SGH_DB.getUsers(),
+      SGH_DB.request('/api/reservas'),
+      SGH_DB.request('/api/habitaciones'),
+      SGH_DB.request('/api/reportes')
+    ]);
+
+    SGH_STATE.usuarios = users || [];
+    SGH_STATE.reservas = resData.ok ? (resData.reservas || []) : [];
+    SGH_STATE.habitaciones = habData.ok ? (habData.habitaciones || []) : [];
+    SGH_STATE.reportes = repData.ok ? (repData.reportes || []) : [];
+
+    renderAllViews();
+  } catch (err) {
+    showToast('Error al cargar los datos desde la base de datos sgh_620.', 'danger');
+  }
+}
 
 function initNavigation() {
   const navLinks = document.querySelectorAll('.nav-link');
@@ -362,16 +151,10 @@ function closeMobileSidebar() {
 function switchTab(tabId) {
   SGH_STATE.activeTab = tabId;
 
-  // Actualizar sidebar links
   document.querySelectorAll('.nav-link').forEach(link => {
-    if (link.getAttribute('data-tab') === tabId) {
-      link.classList.add('active');
-    } else {
-      link.classList.remove('active');
-    }
+    link.classList.toggle('active', link.getAttribute('data-tab') === tabId);
   });
 
-  // Mostrar tab correspondiente
   document.querySelectorAll('.tab-pane').forEach(pane => {
     pane.classList.remove('active');
   });
@@ -381,7 +164,6 @@ function switchTab(tabId) {
     activePane.classList.add('active');
   }
 
-  // Actualizar breadcrumbs y títulos
   const crumb = document.getElementById('current-crumb');
   const pageTitle = document.getElementById('page-title');
 
@@ -422,9 +204,6 @@ function renderAllViews() {
   updateBadgesAndCounters();
 }
 
-/**
- * Actualiza badges en la navegación y tarjetas de métricas
- */
 function updateBadgesAndCounters() {
   const activasCount = SGH_STATE.reservas.filter(r => r.estado !== 'CANCELADA').length;
   const badgeRes = document.getElementById('badge-active-reservas');
@@ -439,7 +218,6 @@ function updateBadgesAndCounters() {
   const statRep = document.getElementById('stat-report-count');
   if (statRep) statRep.textContent = SGH_STATE.reportes.length;
 
-  // Contadores de roles en la vista de lista de usuarios
   const cAll = document.getElementById('count-all-users');
   if (cAll) cAll.textContent = SGH_STATE.usuarios.length;
   const cGer = document.getElementById('count-gerentes');
@@ -452,9 +230,6 @@ function updateBadgesAndCounters() {
   if (cCli) cCli.textContent = SGH_STATE.usuarios.filter(u => u.rol === 'CLIENTE').length;
 }
 
-/**
- * Renderiza tabla reducida para el Overview
- */
 function renderOverviewReservas() {
   const container = document.getElementById('overview-reservas-body');
   if (!container) return;
@@ -484,10 +259,6 @@ function renderOverviewReservas() {
   `).join('');
 }
 
-/**
- * Renderiza tabla completa de Gestión de Reservas
- * Casos de uso: Auditar Reservas (<<include>>), Cancelar Reserva Manualmente (<<extend>>)
- */
 function renderReservasTable(reservasList) {
   const container = document.getElementById('reservas-table-body');
   const countIndicator = document.getElementById('reservas-count-indicator');
@@ -562,10 +333,6 @@ function renderReservasTable(reservasList) {
   `).join('');
 }
 
-/**
- * Renderiza la LISTA DE USUARIOS (EN TABLA / LIST VIEW PARA MONITOR)
- * Casos de uso: Asignar Roles (<<include>>), Inhabilitar Usuario (<<extend>>)
- */
 function renderUsuariosList(usuariosList) {
   const container = document.getElementById('users-table-body');
   const countIndicator = document.getElementById('users-count-indicator');
@@ -623,14 +390,12 @@ function renderUsuariosList(usuariosList) {
       </td>
       <td class="text-right">
         <div style="display:inline-flex; gap: 0.35rem; justify-content: flex-end;">
-          <!-- Caso de uso: Asignar Roles (<<include>>) -->
           <button class="btn-table-action" onclick="openRolesModal('${u.id}')" title="Asignar o Modificar Rol">
             <i class="ph-bold ph-shield-star"></i> Rol
           </button>
-          <!-- Caso de uso: Inhabilitar Usuario (<<extend>>) -->
           <button class="btn-table-action ${u.estado === 'ACTIVO' ? 'danger' : ''}" onclick="toggleUserStatus('${u.id}')" title="${u.estado === 'ACTIVO' ? 'Inhabilitar acceso' : 'Reactivar acceso'}">
-            ${u.estado === 'ACTIVO' 
-              ? '<i class="ph-bold ph-prohibit"></i> Inhabilitar' 
+            ${u.estado === 'ACTIVO'
+              ? '<i class="ph-bold ph-prohibit"></i> Inhabilitar'
               : '<i class="ph-bold ph-check-circle"></i> Reactivar'}
           </button>
         </div>
@@ -639,10 +404,6 @@ function renderUsuariosList(usuariosList) {
   `).join('');
 }
 
-/**
- * Renderiza tabla de Reportes & Auditoría
- * Casos de uso: Consultar Historial de Reportes (<<include>>), Enviar Reporte (<<include>>)
- */
 function renderReportesTable(reportesList) {
   const container = document.getElementById('reports-table-body');
   if (!container) return;
@@ -685,7 +446,6 @@ function renderReportesTable(reportesList) {
   `).join('');
 }
 
-// Helpers de Badges e Iconos
 function getStatusBadgeHtml(status) {
   switch (status) {
     case 'CHECK_IN':
@@ -715,9 +475,6 @@ function getRoleIcon(rol) {
 // 4. LÓGICA DE CASOS DE USO DE RESERVAS
 // =============================================================================
 
-/**
- * CASO DE USO: Auditar Reservas (<<include>> de Gestionar Reservas)
- */
 function openAuditModal(reservaId) {
   const reserva = SGH_STATE.reservas.find(r => r.id === reservaId);
   if (!reserva) return;
@@ -752,10 +509,10 @@ function openAuditModal(reservaId) {
         Pista de Auditoría & Trazabilidad (Audit Trail)
       </h4>
       <div style="border-left: 2px solid var(--navy-700); padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem;">
-        ${reserva.auditLog.map(log => `
+        ${(reserva.auditLog || []).map(log => `
           <div style="position: relative;">
             <div style="position: absolute; left: -1.6rem; top: 0.2rem; width: 10px; height: 10px; border-radius: 50%; background: var(--navy-700);"></div>
-            <div style="font-size: 0.72rem; color: var(--navy-700); font-weight: 700;">${log.fecha}</div>
+            <div style="font-size: 0.72rem; color: var(--navy-700); font-weight: 700;">${log.fecha}${log.responsable ? ` · ${log.responsable}` : ''}</div>
             <div style="font-size: 0.84rem; color: var(--text-secondary);">${log.accion}</div>
           </div>
         `).join('')}
@@ -766,9 +523,6 @@ function openAuditModal(reservaId) {
   openModal('modal-audit-reserva');
 }
 
-/**
- * CASO DE USO: Cancelar Reserva Manualmente (<<extend>> de Gestionar Reservas)
- */
 function openCancelModal(reservaId) {
   const reserva = SGH_STATE.reservas.find(r => r.id === reservaId);
   if (!reserva) return;
@@ -795,40 +549,36 @@ function openCancelModal(reservaId) {
   openModal('modal-cancel-reserva');
 }
 
-function submitCancelReserva(e) {
+async function submitCancelReserva(e) {
   e.preventDefault();
   const reservaId = document.getElementById('cancel-reserva-id').value;
   const reason = document.getElementById('cancel-reason').value;
   const notes = document.getElementById('cancel-notes').value;
   const isRefund = document.getElementById('cancel-refund-check').checked;
 
-  const reserva = SGH_STATE.reservas.find(r => r.id === reservaId);
-  if (!reserva) return;
-
-  // Actualización de estado
-  reserva.estado = 'CANCELADA';
-  if (isRefund) {
-    reserva.estadoPago = 'REEMBOLSADO';
-  }
-  
-  const timestamp = new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
-  reserva.auditLog.push({
-    fecha: `${timestamp}`,
-    accion: `Cancelación manual efectuada por Gerencia. Motivo: ${reason}. Detalle: ${notes} (Reembolso 100%: ${isRefund ? 'SÍ' : 'NO'})`
+  const res = await SGH_DB.request(`/api/reservas/${encodeURIComponent(reservaId)}/cancelar`, {
+    method: 'POST',
+    body: {
+      motivo: reason,
+      notas: notes,
+      reembolso: isRefund
+    }
   });
 
+  if (!res.ok) {
+    showToast(res.error || 'No se pudo cancelar la reserva.', 'danger');
+    return;
+  }
+
   closeModal('modal-cancel-reserva');
-  renderAllViews();
-  showToast(`Reserva ${reserva.id} cancelada manualmente con éxito. Se registró en auditoría.`, 'danger');
+  await loadManagerData();
+  showToast(`Reserva ${reservaId} cancelada manualmente con éxito. Se registró en auditoría.`, 'danger');
 }
 
 // =============================================================================
 // 5. LÓGICA DE CASOS DE USO DE USUARIOS (LISTA & ASIGNACIÓN DE ROLES)
 // =============================================================================
 
-/**
- * CASO DE USO: Asignar Roles (<<include>> de Gestionar Usuarios)
- */
 function openRolesModal(userId) {
   const user = SGH_STATE.usuarios.find(u => u.id === userId);
   if (!user) return;
@@ -844,7 +594,6 @@ function openRolesModal(userId) {
     </div>
   `;
 
-  // Marcar radio button actual
   const radios = document.getElementsByName('selected-role');
   radios.forEach(radio => {
     radio.checked = (radio.value === user.rol);
@@ -854,7 +603,7 @@ function openRolesModal(userId) {
   openModal('modal-roles');
 }
 
-function submitAssignRole(e) {
+async function submitAssignRole(e) {
   e.preventDefault();
   const userId = document.getElementById('role-user-id').value;
   const radios = document.getElementsByName('selected-role');
@@ -867,37 +616,32 @@ function submitAssignRole(e) {
   const user = SGH_STATE.usuarios.find(u => u.id === userId);
   if (!user) return;
 
-  user.rol = newRole;
-  user.departamento = department;
-  if (window.SGH_DB) {
-    SGH_DB.updateUser(user.id, { rol: newRole, departamento: department });
+  try {
+    await SGH_DB.updateUser(user.id, { rol: newRole, departamento: department });
+    closeModal('modal-roles');
+    await loadManagerData();
+    showToast(`Rol actualizado: ${user.nombre} ahora posee el rol de ${newRole}.`);
+  } catch (err) {
+    showToast(err.message || 'No se pudo actualizar el rol.', 'danger');
   }
-
-  closeModal('modal-roles');
-  renderAllViews();
-  showToast(`Rol actualizado: ${user.nombre} ahora posee el rol de ${newRole}.`);
 }
 
-/**
- * CASO DE USO: Inhabilitar Usuario (<<extend>> de Asignar Roles / Gestionar Usuarios)
- */
-function toggleUserStatus(userId) {
+async function toggleUserStatus(userId) {
   const user = SGH_STATE.usuarios.find(u => u.id === userId);
   if (!user) return;
 
-  if (user.estado === 'ACTIVO') {
-    user.estado = 'INHABILITADO';
-    showToast(`Usuario ${user.nombre} inhabilitado para operar en el sistema.`, 'danger');
-  } else {
-    user.estado = 'ACTIVO';
-    showToast(`Usuario ${user.nombre} reactivado exitosamente.`);
+  const nextState = user.estado === 'ACTIVO' ? 'INHABILITADO' : 'ACTIVO';
+  try {
+    await SGH_DB.updateUser(user.id, { estado: nextState });
+    await loadManagerData();
+    if (nextState === 'INHABILITADO') {
+      showToast(`Usuario ${user.nombre} inhabilitado para operar en el sistema.`, 'danger');
+    } else {
+      showToast(`Usuario ${user.nombre} reactivado exitosamente.`);
+    }
+  } catch (err) {
+    showToast(err.message || 'No se pudo cambiar el estado del usuario.', 'danger');
   }
-
-  if (window.SGH_DB) {
-    SGH_DB.updateUser(user.id, { estado: user.estado });
-  }
-
-  renderAllViews();
 }
 
 function filterUsuariosByRole(role) {
@@ -914,7 +658,7 @@ function filterUsuariosByRole(role) {
     filtered = filtered.filter(u => u.rol === role);
   }
   if (query) {
-    filtered = filtered.filter(u => 
+    filtered = filtered.filter(u =>
       u.nombre.toLowerCase().includes(query) ||
       u.email.toLowerCase().includes(query) ||
       u.departamento.toLowerCase().includes(query) ||
@@ -933,9 +677,6 @@ function searchUsuarios() {
 // 6. LÓGICA DE CASOS DE USO DE REPORTES
 // =============================================================================
 
-/**
- * CASO DE USO: Consultar/Generar Reporte & Enviar Reporte
- */
 function openReportModal(defaultTitle = '') {
   document.getElementById('rep-title').value = defaultTitle || 'Reporte Ejecutivo de Auditoría y Rendimiento';
   document.getElementById('rep-summary').value = '';
@@ -946,34 +687,32 @@ function quickGenerateReport(title) {
   openReportModal(title);
 }
 
-function submitGenerateReport(e) {
+async function submitGenerateReport(e) {
   e.preventDefault();
   const title = document.getElementById('rep-title').value;
   const category = document.getElementById('rep-category').value;
   const recipients = document.getElementById('rep-recipient').value;
   const summary = document.getElementById('rep-summary').value || 'Informe de control gerencial generado con éxito.';
 
-  const newId = `REP-2026-${105 + SGH_STATE.reportes.length}`;
-  const now = new Date();
-  const fechaStr = `${now.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}, ${now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+  const res = await SGH_DB.request('/api/reportes', {
+    method: 'POST',
+    body: {
+      titulo: title,
+      categoria: category,
+      destinatarios: recipients,
+      resumen: summary
+    }
+  });
 
-  const newReport = {
-    id: newId,
-    titulo: title,
-    categoria: category,
-    fecha: fechaStr,
-    generadoPor: 'Lic. Mateo González (Gerente)',
-    destinatarios: recipients,
-    estadoEnvio: 'ENVIADO',
-    resumen: summary
-  };
-
-  SGH_STATE.reportes.unshift(newReport);
+  if (!res.ok) {
+    showToast(res.error || 'No se pudo generar el reporte.', 'danger');
+    return;
+  }
 
   closeModal('modal-generate-report');
-  renderAllViews();
+  await loadManagerData();
   switchTab('tab-reportes');
-  showToast(`Reporte ${newId} generado y distribuido formalmente por email.`);
+  showToast(`Reporte ${res.id} generado y registrado en la base de datos.`);
 }
 
 function downloadReportSimulated(reportId) {
@@ -1049,18 +788,17 @@ function showToast(message, type = 'navy') {
   setTimeout(() => {
     toast.style.opacity = '0';
     toast.style.transform = 'translateY(10px)';
+    toast.style.transition = 'all 0.3s ease';
     setTimeout(() => toast.remove(), 300);
   }, 4200);
 }
 
 function setupEventListeners() {
-  // Botón superior de nuevo reporte
   const btnQuickReport = document.getElementById('btn-quick-report');
   if (btnQuickReport) {
     btnQuickReport.addEventListener('click', () => openReportModal());
   }
 
-  // Cerrar modales clickeando en el backdrop
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) {
@@ -1074,355 +812,24 @@ function setupEventListeners() {
 // 9. AUDITORÍA DE SUITES (GERENCIA)
 // =============================================================================
 
-const SUITES_AUDIT_STORAGE_KEY = 'sgh_suite_audits_v1';
-const HK_ROOMS_STORAGE_KEY = 'sgh_limpieza_rooms_v1';
-const HK_LOGS_STORAGE_KEY = 'sgh_limpieza_logs_v1';
-const MAINT_INCIDENTS_KEY = 'sgh_incidencias_db_v1';
-
-const SUITE_AUDIT_CRITERIA = [
-  {
-    key: 'higiene',
-    titulo: 'Higiene, Blancos y Presentación (Housekeeping)',
-    detalle: 'Tendido 1000 hilos, desinfección de mármol, sanitarios y aromatización ambiental.'
-  },
-  {
-    key: 'climatizacion',
-    titulo: 'Climatización, Iluminación y Domótica',
-    detalle: 'Fan-coil calibrado a 21°C, cortinas motorizadas y escenas LED operativas.'
-  },
-  {
-    key: 'seguridad',
-    titulo: 'Seguridad Electrónica y Accesos RFID',
-    detalle: 'Cerradura RFID sincronizada, caja fuerte ejecutiva y detectores de humo.'
-  },
-  {
-    key: 'amenidades',
-    titulo: 'Amenidades VIP, Minibar y Cava',
-    detalle: 'Reposición completa de cortesías, cristalería fina y sellos de garantía.'
-  },
-  {
-    key: 'mobiliario',
-    titulo: 'Integridad Edilicia, Grifería y Terraza',
-    detalle: 'Mobiliario sin desgaste, ausencia de fugas y drenaje óptimo en hidromasaje.'
-  }
-];
-
-const SUITES_CATALOG_SEED = [
-  {
-    id: 'STE-501',
-    numero: '501',
-    piso: 5,
-    nombre: 'Penthouse Imperial',
-    categoria: 'Royal Master Suite',
-    precioNoche: 2500,
-    capacidad: 4,
-    superficie: '220 m²',
-    cama: '1 King Size Imperial + 1 Queen',
-    vista: 'Panorámica 360° al Lago y Ciudad',
-    imagen: '../img/suite_penthouse.jpg',
-    hkDefault: 'NO_MOLESTAR'
-  },
-  {
-    id: 'STE-404',
-    numero: '404',
-    piso: 4,
-    nombre: 'Suite Embajador',
-    categoria: 'Executive Corner Suite',
-    precioNoche: 1300,
-    capacidad: 2,
-    superficie: '135 m²',
-    cama: '1 King Size Premium',
-    vista: 'Vista Frontal al Lago y Bosque',
-    imagen: '../img/suite_embajador.jpg',
-    hkDefault: 'EN_LIMPIEZA'
-  },
-  {
-    id: 'STE-410',
-    numero: '410',
-    piso: 4,
-    nombre: 'Suite Ejecutiva',
-    categoria: 'Executive Corner Suite',
-    precioNoche: 1300,
-    capacidad: 2,
-    superficie: '130 m²',
-    cama: '1 King Size Premium',
-    vista: 'Vista Panorámica Ciudad',
-    imagen: '../img/suite_embajador.jpg',
-    hkDefault: 'LIMPIA'
-  },
-  {
-    id: 'STE-302',
-    numero: '302',
-    piso: 3,
-    nombre: 'Gran Terraza Jardín',
-    categoria: 'Deluxe Family Suite',
-    precioNoche: 1100,
-    capacidad: 5,
-    superficie: '160 m²',
-    cama: '2 King Size + 1 Sofá Cama',
-    vista: 'Jardines Franceses Privados',
-    imagen: '../img/suite_embajador.jpg',
-    hkDefault: 'LIMPIA'
-  },
-  {
-    id: 'STE-304',
-    numero: '304',
-    piso: 3,
-    nombre: 'Gran Terraza',
-    categoria: 'Deluxe Family Suite',
-    precioNoche: 1050,
-    capacidad: 4,
-    superficie: '145 m²',
-    cama: '2 Queen Size',
-    vista: 'Vista al Lago',
-    imagen: '../img/suite_embajador.jpg',
-    hkDefault: 'PENDIENTE'
-  },
-  {
-    id: 'STE-314',
-    numero: '314',
-    piso: 3,
-    nombre: 'Deluxe Superior',
-    categoria: 'Deluxe Room',
-    precioNoche: 900,
-    capacidad: 2,
-    superficie: '78 m²',
-    cama: '1 King Size',
-    vista: 'Jardín Interior',
-    imagen: '../img/suite_penthouse.jpg',
-    hkDefault: 'PENDIENTE'
-  },
-  {
-    id: 'STE-205',
-    numero: '205',
-    piso: 2,
-    nombre: 'Vista al Lago Superior',
-    categoria: 'Premium King Room',
-    precioNoche: 975,
-    capacidad: 2,
-    superficie: '95 m²',
-    cama: '1 King Size',
-    vista: 'Atardecer sobre el Lago',
-    imagen: '../img/suite_penthouse.jpg',
-    hkDefault: 'PENDIENTE'
-  },
-  {
-    id: 'STE-101',
-    numero: '101',
-    piso: 1,
-    nombre: 'Suite Jardín Planta Baja',
-    categoria: 'Deluxe Room',
-    precioNoche: 850,
-    capacidad: 2,
-    superficie: '75 m²',
-    cama: '1 King Size',
-    vista: 'Parque Central',
-    imagen: '../img/suite_penthouse.jpg',
-    hkDefault: 'LIMPIA'
-  }
-];
-
-const DEFAULT_MAINT_SEED = [
-  { id: 'INC-2041', habitacion: '304', titulo: 'Avería en Climatizador Chiller (Falta de enfriamiento)', prioridad: 'URGENTE', estado: 'PENDIENTE' },
-  { id: 'INC-2042', habitacion: '404', titulo: 'Goteo en Grifería Termostática de Hidromasaje', prioridad: 'ALTA', estado: 'EN_CURSO' },
-  { id: 'INC-2044', habitacion: '501', titulo: 'Bloqueo en Motor de Cortinas Blackout Panorámicas', prioridad: 'MEDIA', estado: 'PENDIENTE' }
-];
-
-function buildDefaultSuiteAudits() {
-  return {
-    'STE-501': {
-      estado: 'PENDIENTE',
-      puntaje: 80,
-      precioNoche: 2500,
-      checklist: { higiene: true, climatizacion: true, seguridad: true, amenidades: true, mobiliario: false },
-      ultimaAuditoria: '25 Oct 2026, 11:00',
-      auditor: 'Lic. Mateo González',
-      notas: 'Pendiente revisión de motor de cortina blackout este antes de próximo turno.',
-      historial: [
-        { fecha: '25 Oct 2026, 11:00', auditor: 'Lic. Mateo González', estado: 'OBSERVADA', puntaje: 80, nota: 'Suite en estadía diplomática; revisar riel blackout.' }
-      ]
-    },
-    'STE-404': {
-      estado: 'OBSERVADA',
-      puntaje: 80,
-      precioNoche: 1300,
-      checklist: { higiene: true, climatizacion: true, seguridad: true, amenidades: true, mobiliario: false },
-      ultimaAuditoria: '26 Oct 2026, 17:15',
-      auditor: 'Clara Domínguez',
-      notas: 'Goteo reportado en grifería termostática de hidromasaje (INC-2042 en curso).',
-      historial: [
-        { fecha: '26 Oct 2026, 17:15', auditor: 'Clara Domínguez', estado: 'OBSERVADA', puntaje: 80, nota: 'Requiere cierre de incidencia INC-2042 antes del check-in.' }
-      ]
-    },
-    'STE-410': {
-      estado: 'APROBADA',
-      puntaje: 100,
-      precioNoche: 1300,
-      checklist: { higiene: true, climatizacion: true, seguridad: true, amenidades: true, mobiliario: true },
-      ultimaAuditoria: '26 Oct 2026, 12:40',
-      auditor: 'Lic. Mateo González',
-      notas: 'Cumplimiento integral 5/5. Habilitada para huéspedes VIP.',
-      historial: [
-        { fecha: '26 Oct 2026, 12:40', auditor: 'Lic. Mateo González', estado: 'APROBADA', puntaje: 100, nota: 'Checklist completo sin observaciones.' }
-      ]
-    },
-    'STE-302': {
-      estado: 'APROBADA',
-      puntaje: 100,
-      precioNoche: 1100,
-      checklist: { higiene: true, climatizacion: true, seguridad: true, amenidades: true, mobiliario: true },
-      ultimaAuditoria: '26 Oct 2026, 14:05',
-      auditor: 'Lic. Mateo González',
-      notas: 'Jacuzzi exterior verificado y blancos impecables.',
-      historial: [
-        { fecha: '26 Oct 2026, 14:05', auditor: 'Lic. Mateo González', estado: 'APROBADA', puntaje: 100, nota: 'Certificada tras reparación de drenaje INC-2039.' }
-      ]
-    },
-    'STE-304': {
-      estado: 'BLOQUEADA',
-      puntaje: 60,
-      precioNoche: 1050,
-      checklist: { higiene: false, climatizacion: false, seguridad: true, amenidades: true, mobiliario: true },
-      ultimaAuditoria: '26 Oct 2026, 17:45',
-      auditor: 'Lic. Mateo González',
-      notas: 'Bloqueada temporalmente por avería urgente en Chiller (INC-2041) y limpieza pendiente.',
-      historial: [
-        { fecha: '26 Oct 2026, 17:45', auditor: 'Lic. Mateo González', estado: 'BLOQUEADA', puntaje: 60, nota: 'Retirada de venta hasta reparación de fan-coil y repaso de limpieza.' }
-      ]
-    },
-    'STE-314': {
-      estado: 'PENDIENTE',
-      puntaje: 80,
-      precioNoche: 900,
-      checklist: { higiene: false, climatizacion: true, seguridad: true, amenidades: true, mobiliario: true },
-      ultimaAuditoria: '24 Oct 2026, 16:10',
-      auditor: 'Clara Domínguez',
-      notas: 'Pendiente inspección posterior al cambio de blancos por check-out reciente.',
-      historial: [
-        { fecha: '24 Oct 2026, 16:10', auditor: 'Clara Domínguez', estado: 'APROBADA', puntaje: 100, nota: 'Inspección previa aprobada.' }
-      ]
-    },
-    'STE-205': {
-      estado: 'PENDIENTE',
-      puntaje: 80,
-      precioNoche: 975,
-      checklist: { higiene: false, climatizacion: true, seguridad: true, amenidades: true, mobiliario: true },
-      ultimaAuditoria: '25 Oct 2026, 17:00',
-      auditor: 'Lic. Mateo González',
-      notas: 'Luminarias LED reparadas (INC-2038). Falta validación final de amenities.',
-      historial: [
-        { fecha: '25 Oct 2026, 17:00', auditor: 'Lic. Mateo González', estado: 'APROBADA', puntaje: 100, nota: 'Validación eléctrica completada.' }
-      ]
-    },
-    'STE-101': {
-      estado: 'PENDIENTE',
-      puntaje: 100,
-      precioNoche: 850,
-      checklist: { higiene: true, climatizacion: true, seguridad: true, amenidades: true, mobiliario: true },
-      ultimaAuditoria: '24 Oct 2026, 11:45',
-      auditor: 'Clara Domínguez',
-      notas: 'Cerradura RFID reprogramada sin novedades. Lista para re-certificación semanal.',
-      historial: [
-        { fecha: '24 Oct 2026, 11:45', auditor: 'Clara Domínguez', estado: 'APROBADA', puntaje: 100, nota: 'Acceso RFID verificado con llave maestra.' }
-      ]
-    }
-  };
-}
-
-function loadSuitesAuditState() {
-  try {
-    const raw = localStorage.getItem(SUITES_AUDIT_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        SGH_STATE.suiteAudits = { ...buildDefaultSuiteAudits(), ...parsed };
-        return;
-      }
-    }
-  } catch (err) {
-    // Fallback a semilla inicial
-  }
-  SGH_STATE.suiteAudits = buildDefaultSuiteAudits();
-  saveSuitesAuditState();
-}
-
-function saveSuitesAuditState() {
-  try {
-    localStorage.setItem(SUITES_AUDIT_STORAGE_KEY, JSON.stringify(SGH_STATE.suiteAudits));
-  } catch (err) {
-    // Ignorar errores de cuota
-  }
-}
-
-function readLocalJsonArray(key) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : null;
-  } catch (err) {
-    return null;
-  }
-}
-
-function getLiveMaintenanceMap() {
-  const stored = readLocalJsonArray(MAINT_INCIDENTS_KEY);
-  const merged = new Map();
-  DEFAULT_MAINT_SEED.forEach(item => merged.set(item.id, item));
-  if (stored) {
-    stored.forEach(item => {
-      if (item && item.id) merged.set(item.id, item);
-    });
-  }
-
-  const byRoom = {};
-  merged.forEach(inc => {
-    if (inc.estado === 'RESUELTO') return;
-    const roomNum = String(inc.habitacion || '').trim();
-    if (!roomNum) return;
-    if (!byRoom[roomNum]) byRoom[roomNum] = [];
-    byRoom[roomNum].push(inc);
-  });
-  return byRoom;
-}
-
-function getLiveHousekeepingMap() {
-  const stored = readLocalJsonArray(HK_ROOMS_STORAGE_KEY);
-  const map = {};
-  if (stored) {
-    stored.forEach(r => {
-      if (r && r.id) map[r.id] = r;
-    });
-  }
-  return map;
-}
-
 function getEnrichedSuites() {
-  const hkMap = getLiveHousekeepingMap();
-  const maintMap = getLiveMaintenanceMap();
-
-  return SUITES_CATALOG_SEED.map(suite => {
-    const audit = SGH_STATE.suiteAudits[suite.id] || buildDefaultSuiteAudits()[suite.id];
-    const hkRoom = hkMap[suite.id];
-    const hkStatus = hkRoom ? hkRoom.estado : suite.hkDefault;
-    const hkNota = hkRoom ? hkRoom.nota : '';
-
-    const activeReserva = SGH_STATE.reservas.find(
-      r => r.estado !== 'CANCELADA' && String(r.habitacion || '').startsWith(suite.numero)
-    );
-
-    const openIncidents = maintMap[suite.numero] || [];
-
-    return {
-      ...suite,
-      precioNoche: Number(audit.precioNoche || suite.precioNoche),
-      hkStatus,
-      hkNota,
-      openIncidents,
-      activeReserva,
-      audit
-    };
-  });
+  return SGH_STATE.habitaciones.map(suite => ({
+    ...suite,
+    hkStatus: suite.limpiezaEstado || 'LIMPIA',
+    hkNota: suite.limpiezaNota || '',
+    openIncidents: suite.openIncidents || [],
+    activeReserva: suite.activeReserva || null,
+    audit: suite.audit || {
+      estado: 'PENDIENTE',
+      puntaje: 80,
+      precioNoche: suite.precioNoche,
+      checklist: { higiene: true, climatizacion: true, seguridad: true, amenidades: true, mobiliario: true },
+      ultimaAuditoria: 'Sin auditoría',
+      auditor: 'Pendiente',
+      notas: '',
+      historial: []
+    }
+  }));
 }
 
 function getSuiteAuditStatusBadge(status) {
@@ -1889,9 +1296,9 @@ function toggleSuiteCriterion(key, isChecked) {
   if (fracEl) fracEl.textContent = `${countCheckedCriteria(SGH_STATE.activeAuditCriteria)} / ${SUITE_AUDIT_CRITERIA.length} criterios`;
 }
 
-function submitSuiteAudit(e, suiteId) {
+async function submitSuiteAudit(e, suiteId) {
   e.preventDefault();
-  const suite = SUITES_CATALOG_SEED.find(s => s.id === suiteId);
+  const suite = SGH_STATE.habitaciones.find(s => s.id === suiteId);
   if (!suite) return;
 
   const verdictEl = document.querySelector('input[name="suite-verdict"]:checked');
@@ -1901,44 +1308,25 @@ function submitSuiteAudit(e, suiteId) {
   const sendCleaning = Boolean(document.getElementById('audit-send-cleaning')?.checked);
   const sendMaint = Boolean(document.getElementById('audit-send-maintenance')?.checked);
 
-  const score = calculateChecklistScore(SGH_STATE.activeAuditCriteria);
-  const now = new Date();
-  const fechaStr = `${now.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}, ${now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
-
-  const existing = SGH_STATE.suiteAudits[suiteId] || { historial: [] };
-  const updatedHistorial = [
-    {
-      fecha: fechaStr,
-      auditor: SGH_STATE.currentManagerName,
+  const res = await SGH_DB.request(`/api/habitaciones/${encodeURIComponent(suiteId)}/auditoria`, {
+    method: 'POST',
+    body: {
       estado: verdict,
-      puntaje: score,
-      nota: notes || `Auditoría registrada con ${score}% de conformidad.`
-    },
-    ...(existing.historial || [])
-  ];
+      precioNoche: newRate > 0 ? newRate : suite.precioNoche,
+      checklist: SGH_STATE.activeAuditCriteria,
+      notas: notes,
+      sendCleaning,
+      sendMaintenance: sendMaint
+    }
+  });
 
-  SGH_STATE.suiteAudits[suiteId] = {
-    estado: verdict,
-    puntaje: score,
-    precioNoche: newRate > 0 ? newRate : suite.precioNoche,
-    checklist: { ...SGH_STATE.activeAuditCriteria },
-    ultimaAuditoria: fechaStr,
-    auditor: SGH_STATE.currentManagerName,
-    notas: notes,
-    historial: updatedHistorial
-  };
-
-  saveSuitesAuditState();
-
-  if (sendCleaning) {
-    dispatchSuiteToHousekeeping(suite, notes);
-  }
-  if (sendMaint) {
-    dispatchSuiteToMaintenance(suite, notes, verdict);
+  if (!res.ok) {
+    showToast(res.error || 'No se pudo registrar la auditoría.', 'danger');
+    return;
   }
 
   closeModal('modal-audit-suite');
-  renderAllViews();
+  await loadManagerData();
 
   const extraMsg = [
     sendCleaning ? 'Repaso enviado a Limpieza' : '',
@@ -1946,56 +1334,7 @@ function submitSuiteAudit(e, suiteId) {
   ].filter(Boolean).join(' y ');
 
   showToast(
-    `Suite ${suite.numero} auditada (${verdict} · ${score}%).${extraMsg ? ' ' + extraMsg + '.' : ''}`,
+    `Suite ${suite.numero} auditada (${verdict} · ${res.puntaje}%).${extraMsg ? ' ' + extraMsg + '.' : ''}`,
     verdict === 'BLOQUEADA' ? 'danger' : 'navy'
   );
-}
-
-function dispatchSuiteToHousekeeping(suite, notes) {
-  try {
-    const rooms = readLocalJsonArray(HK_ROOMS_STORAGE_KEY);
-    if (rooms) {
-      const target = rooms.find(r => r.id === suite.id || r.numero === suite.numero);
-      if (target) {
-        target.estado = 'PENDIENTE';
-        target.prioridad = 'URGENTE';
-        target.nota = `Auditoría Gerencial (${SGH_STATE.currentManagerName}): ${notes}`;
-        localStorage.setItem(HK_ROOMS_STORAGE_KEY, JSON.stringify(rooms));
-      }
-    }
-
-    const logs = readLocalJsonArray(HK_LOGS_STORAGE_KEY) || [];
-    logs.unshift({
-      hora: 'Hoy, ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
-      habitacion: `Suite ${suite.numero}`,
-      evento: 'Repaso Solicitado por Auditoría Gerencial',
-      detalle: notes,
-      responsable: SGH_STATE.currentManagerName
-    });
-    localStorage.setItem(HK_LOGS_STORAGE_KEY, JSON.stringify(logs));
-  } catch (err) {
-    // Ignorar errores de almacenamiento
-  }
-}
-
-function dispatchSuiteToMaintenance(suite, notes, verdict) {
-  try {
-    const existing = readLocalJsonArray(MAINT_INCIDENTS_KEY) || [];
-    const newInc = {
-      id: 'INC-' + Math.floor(2100 + Math.random() * 800),
-      habitacion: suite.numero,
-      area: `Suite ${suite.numero} - ${suite.nombre}`,
-      titulo: `Hallazgo en Auditoría Gerencial (Suite ${suite.numero})`,
-      descripcion: notes || 'Revisión técnica solicitada tras auditoría de gerencia.',
-      prioridad: verdict === 'BLOQUEADA' ? 'URGENTE' : 'ALTA',
-      reportadoPor: `Gerencia (${SGH_STATE.currentManagerName})`,
-      tiempo: 'Ahora mismo',
-      estado: 'PENDIENTE',
-      repuestosEstimados: 'Por diagnosticar en sitio'
-    };
-    existing.unshift(newInc);
-    localStorage.setItem(MAINT_INCIDENTS_KEY, JSON.stringify(existing));
-  } catch (err) {
-    // Ignorar errores de almacenamiento
-  }
 }

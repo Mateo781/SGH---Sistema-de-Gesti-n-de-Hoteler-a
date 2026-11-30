@@ -147,7 +147,7 @@ function initFormSubmissions() {
 
   // Enviar Login
   if (formLogin) {
-    formLogin.addEventListener('submit', (e) => {
+    formLogin.addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('login-email').value.trim();
       const pass = document.getElementById('login-pass').value;
@@ -163,8 +163,8 @@ function initFormSubmissions() {
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Verificando credenciales...';
 
-      setTimeout(() => {
-        const result = SGH_DB.authenticate(email, pass, rememberMe);
+      try {
+        const result = await SGH_DB.authenticate(email, pass, rememberMe);
 
         if (!result.ok) {
           submitBtn.disabled = false;
@@ -177,13 +177,10 @@ function initFormSubmissions() {
         const targetPortal = SGH_DB.getPortalUrl(user.rol);
 
         if (!targetPortal) {
-          SGH_DB.logout();
+          await SGH_DB.logout();
           submitBtn.disabled = false;
           submitBtn.innerHTML = originalHtml;
-          showAuthToast(
-            `Bienvenido/a ${user.nombre}. El módulo de Personal de Limpieza aún se encuentra en preparación.`,
-            'info'
-          );
+          showAuthToast(`Rol no reconocido para ${user.nombre}.`, 'info');
           return;
         }
 
@@ -193,14 +190,18 @@ function initFormSubmissions() {
 
         setTimeout(() => {
           window.location.href = targetPortal;
-        }, 750);
-      }, 450);
+        }, 450);
+      } catch (err) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalHtml;
+        showAuthToast('No se pudo conectar con el servidor SGH.', 'error');
+      }
     });
   }
 
   // Enviar Registro
   if (formRegister) {
-    formRegister.addEventListener('submit', (e) => {
+    formRegister.addEventListener('submit', async (e) => {
       e.preventDefault();
       const nombre = document.getElementById('reg-nombre').value.trim();
       const email = document.getElementById('reg-email').value.trim();
@@ -234,8 +235,8 @@ function initFormSubmissions() {
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Registrando usuario...';
 
-      setTimeout(() => {
-        const res = SGH_DB.registerUser({
+      try {
+        const res = await SGH_DB.registerUser({
           nombre,
           email,
           password: pass,
@@ -273,7 +274,11 @@ function initFormSubmissions() {
         document.getElementById('login-email').value = res.user.email;
         document.getElementById('login-pass').value = '';
         document.getElementById('login-pass').focus();
-      }, 450);
+      } catch (err) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalHtml;
+        showAuthToast('Error de conexión al registrar la cuenta.', 'error');
+      }
     });
   }
 }
@@ -307,7 +312,7 @@ function initRecoveryModal() {
   });
 
   if (formRecovery) {
-    formRecovery.addEventListener('submit', (e) => {
+    formRecovery.addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('recovery-email').value.trim();
       if (!email) {
@@ -315,15 +320,19 @@ function initRecoveryModal() {
         return;
       }
 
-      const res = SGH_DB.requestPasswordReset(email);
-      if (!res.ok) {
-        showAuthToast(res.error, 'error');
-        return;
-      }
+      try {
+        const res = await SGH_DB.requestPasswordReset(email);
+        if (!res.ok) {
+          showAuthToast(res.error, 'error');
+          return;
+        }
 
-      modal.classList.remove('active');
-      formRecovery.reset();
-      showAuthToast(`Instrucciones de recuperación enviadas a ${res.email}.`, 'success');
+        modal.classList.remove('active');
+        formRecovery.reset();
+        showAuthToast(`Instrucciones de recuperación enviadas a ${res.email}.`, 'success');
+      } catch (err) {
+        showAuthToast('No se pudo procesar la solicitud de recuperación.', 'error');
+      }
     });
   }
 }

@@ -1,140 +1,76 @@
 /**
  * SGH - SISTEMA DE GESTIÓN HOTELERA | PORTAL DEL CLIENTE
- * Controlador de Casos de Uso del Cliente:
+ * Controlador conectado a MySQL (sgh_620) mediante API REST:
  * 1. Consultar Disponibilidad de Habitaciones
  * 2. Realizar Reserva (<<include>> Procesar Pago)
  * 3. Consultar Mis Reservas
  * 4. Cancelar Reserva (<<extend>> Mis Reservas)
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  if (window.SGH_DB) {
-    const activeUser = SGH_DB.requireAuth(['CLIENTE', 'GERENTE']);
-    if (!activeUser) return;
+let SGH_SUITES = [];
 
-    SGH_CLIENTE_STATE.guestName = activeUser.nombre;
-    const avatarEl = document.querySelector('.guest-avatar');
-    const nameEl = document.querySelector('.guest-name');
-    const heroLead = document.querySelector('.hero-lead-text');
-    if (avatarEl) avatarEl.textContent = activeUser.iniciales;
-    if (nameEl) nameEl.textContent = activeUser.nombre;
-    if (heroLead) {
-      heroLead.textContent = `Bienvenido/a a 620 SGH, ${activeUser.nombre}. Seleccione entre nuestras suites privadas con servicio de mayordomo las 24 horas, terrazas panorámicas y privacidad absoluta.`;
-    }
+const SGH_CLIENTE_STATE = {
+  activeSection: 'section-catalogo',
+  selectedSuite: null,
+  guestName: '',
+  checkInDate: '2026-11-05',
+  checkOutDate: '2026-11-10',
+  huespedes: 2,
+  misReservas: []
+};
 
-    const logoutLink = document.querySelector('a[href="login.html"]');
-    if (logoutLink) {
-      logoutLink.addEventListener('click', () => SGH_DB.logout());
-    }
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!window.SGH_DB) return;
+  const activeUser = await SGH_DB.requireAuth(['CLIENTE', 'GERENTE']);
+  if (!activeUser) return;
+
+  SGH_CLIENTE_STATE.guestName = activeUser.nombre;
+  const avatarEl = document.querySelector('.guest-avatar');
+  const nameEl = document.querySelector('.guest-name');
+  const heroLead = document.querySelector('.hero-lead-text');
+  if (avatarEl) avatarEl.textContent = activeUser.iniciales;
+  if (nameEl) nameEl.textContent = activeUser.nombre;
+  if (heroLead) {
+    heroLead.textContent = `Bienvenido/a a 620 SGH, ${activeUser.nombre}. Seleccione entre nuestras suites privadas con servicio de mayordomo las 24 horas, terrazas panorámicas y privacidad absoluta.`;
+  }
+
+  const logoutLink = document.querySelector('a[href="login.html"]');
+  if (logoutLink) {
+    logoutLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      SGH_DB.logout().finally(() => {
+        window.location.href = 'login.html';
+      });
+    });
   }
 
   initClientNavigation();
   initAvailabilitySearch();
   initBookingModal();
-  renderSuitesCatalog(SGH_SUITES);
-  renderMisReservas();
+  await loadClienteData();
 });
 
-// =============================================================================
-// CATÁLOGO DE SUITES DE LUJO (SGH RESIDENCES & SUITES)
-// =============================================================================
-const SGH_SUITES = [
-  {
-    id: 'STE-501',
-    numero: '501',
-    nombre: 'Penthouse Imperial',
-    categoria: 'Royal Master Suite',
-    precioNoche: 2500,
-    imagen: '../img/suite_penthouse.jpg',
-    capacidad: 4,
-    superficie: '220 m²',
-    cama: '1 King Size Imperial + 1 Queen',
-    vista: 'Panorámica 360° al Lago y Ciudad',
-    descripcion: 'La cúspide del refinamiento y privacidad. Chimenea de mármol italiano, terraza privada con jacuzzi exterior, servicio de mayordomo las 24 horas y ascensor de acceso directo.',
-    disponible: true,
-    badge: 'La Joya del Hotel'
-  },
-  {
-    id: 'STE-404',
-    numero: '404',
-    nombre: 'Suite Embajador',
-    categoria: 'Executive Corner Suite',
-    precioNoche: 1300,
-    imagen: '../img/suite_embajador.jpg',
-    capacidad: 2,
-    superficie: '135 m²',
-    cama: '1 King Size Premium',
-    vista: 'Vista Frontal al Lago y Bosque',
-    descripcion: 'Diseñada para la máxima tranquilidad y distinción diplomática. Balcón panorámico con ventanales de suelo a techo, área de reuniones ejecutivas y cava de vinos privada.',
-    disponible: true,
-    badge: 'Más Elegida'
-  },
-  {
-    id: 'STE-302',
-    numero: '302',
-    nombre: 'Gran Terraza Jardín',
-    categoria: 'Deluxe Family Suite',
-    precioNoche: 1100,
-    imagen: '../img/suite_embajador.jpg',
-    capacidad: 5,
-    superficie: '160 m²',
-    cama: '2 King Size + 1 Sofá Cama',
-    vista: 'Jardines Franceses Privados',
-    descripcion: 'Espacios generosos y calidez residencial de ensueño. Salón comedor integrado, baño de mármol con doble lavabo y terraza con acceso exclusivo a los jardines del palacio.',
-    disponible: true,
-    badge: 'Familiar Exclusiva'
-  },
-  {
-    id: 'STE-205',
-    numero: '205',
-    nombre: 'Vista al Lago Superior',
-    categoria: 'Premium King Room',
-    precioNoche: 975,
-    imagen: '../img/suite_penthouse.jpg',
-    capacidad: 2,
-    superficie: '95 m²',
-    cama: '1 King Size',
-    vista: 'Atardecer sobre el Lago',
-    descripcion: 'Intimidad y sobriedad ejecutiva. Bañera hidromasaje independiente, ropa de cama de algodón egipcio de 1000 hilos y sistema de iluminación bioadaptativa.',
-    disponible: true,
-    badge: 'Disponibilidad Inmediata'
-  }
-];
+async function loadClienteData() {
+  try {
+    const [habRes, resRes] = await Promise.all([
+      SGH_DB.request('/api/habitaciones'),
+      SGH_DB.request('/api/reservas')
+    ]);
 
-// =============================================================================
-// ESTADO DEL CLIENTE (RESERVAS ACTIVAS Y SELECCIONADAS)
-// =============================================================================
-const SGH_CLIENTE_STATE = {
-  activeSection: 'section-catalogo',
-  selectedSuite: null,
-  guestName: 'Dra. Elena Rostova',
-  checkInDate: '2026-11-05',
-  checkOutDate: '2026-11-10',
-  huespedes: 2,
-  
-  // Reservas activas del cliente actual (Dra. Elena Rostova)
-  misReservas: [
-    {
-      id: 'RES-8922',
-      suiteId: 'STE-404',
-      suiteNombre: 'Suite Embajador',
-      categoria: 'Executive Corner Suite',
-      imagen: '../img/suite_embajador.jpg',
-      checkIn: '27 Oct 2026',
-      checkOut: '02 Nov 2026',
-      noches: 6,
-      huespedes: 2,
-      montoTotal: 7800,
-      estado: 'CONFIRMADA', // CONFIRMADA | CANCELADA
-      metodoPago: 'Visa Signature Platinum •••• 4920',
-      fechaReserva: '22 Oct 2026, 09:25'
+    if (habRes.ok) {
+      SGH_SUITES = (habRes.habitaciones || []).filter(h => h.disponible);
     }
-  ]
-};
+    if (resRes.ok) {
+      SGH_CLIENTE_STATE.misReservas = resRes.reservas || [];
+    }
 
-/**
- * 1. Navegación entre Secciones del Cliente
- */
+    renderSuitesCatalog(SGH_SUITES);
+    renderMisReservas();
+  } catch (err) {
+    showClientToast('Error al cargar los datos desde la base de datos sgh_620.', 'error');
+  }
+}
+
 function initClientNavigation() {
   const navBtns = document.querySelectorAll('.client-nav-btn');
   navBtns.forEach(btn => {
@@ -150,12 +86,10 @@ function initClientNavigation() {
 function switchClientSection(sectionId) {
   SGH_CLIENTE_STATE.activeSection = sectionId;
 
-  // Botones de navegación
   document.querySelectorAll('.client-nav-btn').forEach(b => {
     b.classList.toggle('active', b.getAttribute('data-target') === sectionId);
   });
 
-  // Secciones
   document.querySelectorAll('.client-section').forEach(sec => {
     sec.classList.toggle('active', sec.id === sectionId);
   });
@@ -163,9 +97,6 @@ function switchClientSection(sectionId) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/**
- * 2. Motor de Búsqueda y Disponibilidad (CU: Consultar Disponibilidad)
- */
 function initAvailabilitySearch() {
   const btnSearch = document.getElementById('btn-search-availability');
   const catFilter = document.getElementById('search-category');
@@ -174,11 +105,15 @@ function initAvailabilitySearch() {
   if (btnSearch) {
     btnSearch.addEventListener('click', () => {
       const selectedCat = catFilter.value;
-      const selectedGuests = parseInt(guestsFilter.value) || 1;
+      const selectedGuests = parseInt(guestsFilter.value, 10) || 1;
 
       let filtered = SGH_SUITES;
       if (selectedCat !== 'ALL') {
-        filtered = filtered.filter(s => s.categoria.toLowerCase().includes(selectedCat.toLowerCase()) || s.nombre.toLowerCase().includes(selectedCat.toLowerCase()));
+        filtered = filtered.filter(
+          s =>
+            s.categoria.toLowerCase().includes(selectedCat.toLowerCase()) ||
+            s.nombre.toLowerCase().includes(selectedCat.toLowerCase())
+        );
       }
 
       filtered = filtered.filter(s => s.capacidad >= selectedGuests);
@@ -189,9 +124,6 @@ function initAvailabilitySearch() {
   }
 }
 
-/**
- * Renderiza tarjetas de Suites en el Catálogo
- */
 function renderSuitesCatalog(suitesList) {
   const container = document.getElementById('suites-catalog-grid');
   if (!container) return;
@@ -214,8 +146,8 @@ function renderSuitesCatalog(suitesList) {
     <article class="suite-card">
       <div class="suite-card-image-wrap">
         <img src="${suite.imagen}" alt="${suite.nombre}" class="suite-card-image">
-        <span class="suite-badge-floating ${suite.badge.includes('Joya') ? 'gold' : ''}">
-          <i class="ph-bold ph-star"></i> ${suite.badge}
+        <span class="suite-badge-floating ${(suite.badge || '').includes('Joya') ? 'gold' : ''}">
+          <i class="ph-bold ph-star"></i> ${suite.badge || 'Suite Exclusiva'}
         </span>
         <div class="suite-price-pill">
           <span class="suite-price-val">$${suite.precioNoche.toLocaleString()}</span>
@@ -262,9 +194,6 @@ function renderSuitesCatalog(suitesList) {
   `).join('');
 }
 
-/**
- * 3. Proceso de Reserva & Pago (CU: Realizar Reserva <<include>> Procesar Pago)
- */
 function initBookingModal() {
   const modal = document.getElementById('booking-modal');
   const closeCross = document.getElementById('btn-close-booking-modal');
@@ -277,7 +206,6 @@ function initBookingModal() {
     });
   }
 
-  // Listener para recalcular al cambiar fechas en el modal
   const checkInInput = document.getElementById('booking-checkin');
   const checkOutInput = document.getElementById('booking-checkout');
   if (checkInInput && checkOutInput) {
@@ -285,7 +213,6 @@ function initBookingModal() {
     checkOutInput.addEventListener('change', updateBookingCalculations);
   }
 
-  // Métodos de pago
   document.querySelectorAll('.pay-card-pill').forEach(pill => {
     pill.addEventListener('click', () => {
       document.querySelectorAll('.pay-card-pill').forEach(p => p.classList.remove('active'));
@@ -293,7 +220,6 @@ function initBookingModal() {
     });
   });
 
-  // Envío del Checkout de Pago
   if (formBooking) {
     formBooking.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -308,24 +234,24 @@ function openBookingModal(suiteId) {
 
   SGH_CLIENTE_STATE.selectedSuite = suite;
 
-  // Actualizar datos de la suite en el modal
   document.getElementById('modal-suite-title').textContent = suite.nombre;
   document.getElementById('modal-suite-cat').textContent = `SUITE ${suite.numero} · ${suite.categoria}`;
   document.getElementById('modal-suite-img').src = suite.imagen;
   document.getElementById('modal-price-night').textContent = `$${suite.precioNoche.toLocaleString()}`;
 
-  // Fechas por defecto (próximo fin de semana o 4 noches)
+  const searchIn = document.getElementById('search-checkin')?.value;
+  const searchOut = document.getElementById('search-checkout')?.value;
+
   const today = new Date();
   const dIn = new Date(today);
   dIn.setDate(today.getDate() + 5);
   const dOut = new Date(dIn);
   dOut.setDate(dIn.getDate() + 4);
 
-  document.getElementById('booking-checkin').value = dIn.toISOString().split('T')[0];
-  document.getElementById('booking-checkout').value = dOut.toISOString().split('T')[0];
+  document.getElementById('booking-checkin').value = searchIn || dIn.toISOString().split('T')[0];
+  document.getElementById('booking-checkout').value = searchOut || dOut.toISOString().split('T')[0];
 
   updateBookingCalculations();
-
   document.getElementById('booking-modal').classList.add('active');
 }
 
@@ -354,68 +280,58 @@ function updateBookingCalculations() {
   document.getElementById('btn-payment-amount').textContent = `$${total.toLocaleString()}`;
 }
 
-function processBookingPayment() {
+async function processBookingPayment() {
   const suite = SGH_CLIENTE_STATE.selectedSuite;
+  if (!suite) return;
+
   const inVal = document.getElementById('booking-checkin').value;
   const outVal = document.getElementById('booking-checkout').value;
+  const huespedes = parseInt(document.getElementById('booking-guests')?.value, 10) || 2;
+  const activePay = document.querySelector('.pay-card-pill.active');
+  const metodoPago = activePay ? activePay.textContent.trim() : 'Visa Signature Platinum •••• 4920';
   const btnSubmit = document.getElementById('btn-confirm-payment');
 
-  const d1 = new Date(inVal);
-  const d2 = new Date(outVal);
-  let diffDays = Math.ceil((d2 - d1) / (1000 * 60 * 60 * 24));
-  if (diffDays <= 0) diffDays = 1;
-
-  const subtotal = suite.precioNoche * diffDays;
-  const total = subtotal + Math.round(subtotal * 0.18);
-
-  // Animación de procesamiento bancario
   btnSubmit.disabled = true;
   btnSubmit.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Procesando transacción segura...';
 
-  setTimeout(() => {
-    // Generar nueva reserva
-    const newResCode = 'RES-' + Math.floor(1000 + Math.random() * 9000);
-    const nuevaReserva = {
-      id: newResCode,
-      suiteId: suite.id,
-      suiteNombre: suite.nombre,
-      categoria: suite.categoria,
-      imagen: suite.imagen,
-      checkIn: formatDateHuman(inVal),
-      checkOut: formatDateHuman(outVal),
-      noches: diffDays,
-      huespedes: parseInt(document.getElementById('booking-guests').value) || 2,
-      montoTotal: total,
-      estado: 'CONFIRMADA',
-      metodoPago: 'Visa Signature Platinum •••• 4920',
-      fechaReserva: 'Ahora mismo'
-    };
+  try {
+    const res = await SGH_DB.request('/api/reservas', {
+      method: 'POST',
+      body: {
+        habitacionId: suite.id,
+        checkIn: inVal,
+        checkOut: outVal,
+        huespedes,
+        metodoPago
+      }
+    });
 
-    SGH_CLIENTE_STATE.misReservas.unshift(nuevaReserva);
+    if (!res.ok) {
+      showClientToast(res.error || 'No se pudo completar la reserva.', 'error');
+      return;
+    }
 
+    document.getElementById('booking-modal').classList.remove('active');
+    await loadClienteData();
+    switchClientSection('section-mis-reservas');
+    showClientToast(
+      `¡Reserva ${res.reservaId} confirmada exitosamente en la base de datos! Hemos generado su voucher oficial de estancia.`,
+      'success'
+    );
+  } catch (err) {
+    showClientToast('Error de conexión al procesar la reserva.', 'error');
+  } finally {
     btnSubmit.disabled = false;
     btnSubmit.innerHTML = '<i class="ph-bold ph-shield-check"></i> <span>Confirmar y Garantizar Reserva</span>';
-
-    // Cerrar modal
-    document.getElementById('booking-modal').classList.remove('active');
-
-    // Actualizar vista de Mis Reservas y saltar a ella
-    renderMisReservas();
-    switchClientSection('section-mis-reservas');
-
-    showClientToast(`¡Reserva ${newResCode} confirmada exitosamente! Hemos generado su voucher oficial de estancia.`, 'success');
-  }, 1300);
+  }
 }
 
-/**
- * 4. Panel de Mis Reservas (CU: Consultar Mis Reservas)
- */
 function renderMisReservas() {
   const container = document.getElementById('client-reservas-list');
   const countBadge = document.getElementById('badge-mis-reservas');
   if (!container) return;
 
-  const activas = SGH_CLIENTE_STATE.misReservas.filter(r => r.estado === 'CONFIRMADA');
+  const activas = SGH_CLIENTE_STATE.misReservas.filter(r => r.estado !== 'CANCELADA');
   if (countBadge) countBadge.textContent = activas.length;
 
   if (SGH_CLIENTE_STATE.misReservas.length === 0) {
@@ -442,9 +358,9 @@ function renderMisReservas() {
       <div class="reserva-details-wrap">
         <div>
           <div class="reserva-status-row">
-            <span class="badge-reserva-state ${r.estado === 'CONFIRMADA' ? 'confirmed' : 'cancelled'}">
-              <i class="ph-bold ${r.estado === 'CONFIRMADA' ? 'ph-check-circle' : 'ph-x-circle'}"></i>
-              ${r.estado === 'CONFIRMADA' ? 'Reserva Garantizada & Confirmada' : 'Cancelación Efectuada'}
+            <span class="badge-reserva-state ${r.estado !== 'CANCELADA' ? 'confirmed' : 'cancelled'}">
+              <i class="ph-bold ${r.estado !== 'CANCELADA' ? 'ph-check-circle' : 'ph-x-circle'}"></i>
+              ${r.estado !== 'CANCELADA' ? 'Reserva Garantizada & Confirmada' : 'Cancelación Efectuada'}
             </span>
             <span style="font-size:0.75rem; color:var(--text-muted);">
               Emitido: ${r.fechaReserva}
@@ -452,7 +368,7 @@ function renderMisReservas() {
           </div>
 
           <h3 class="reserva-suite-name">${r.suiteNombre}</h3>
-          
+
           <div class="reserva-dates-info">
             <i class="ph-bold ph-calendar"></i>
             <span>${r.checkIn} — ${r.checkOut} (${r.noches} noches)</span>
@@ -460,7 +376,7 @@ function renderMisReservas() {
 
           <div class="reserva-specs-strip">
             <span><i class="ph-bold ph-bed"></i> ${r.categoria}</span>
-            <span><i class="ph-bold ph-user-check"></i> Titular: ${SGH_CLIENTE_STATE.guestName}</span>
+            <span><i class="ph-bold ph-user-check"></i> Titular: ${r.huesped || SGH_CLIENTE_STATE.guestName}</span>
             <span><i class="ph-bold ph-credit-card"></i> ${r.metodoPago}</span>
           </div>
         </div>
@@ -481,7 +397,7 @@ function renderMisReservas() {
           <span>Ficha / Voucher</span>
         </button>
 
-        ${r.estado === 'CONFIRMADA' ? `
+        ${r.estado !== 'CANCELADA' ? `
           <button class="btn-cancel-reservation" onclick="openCancelModal('${r.id}')">
             <i class="ph-bold ph-x"></i>
             <span>Cancelar Reserva</span>
@@ -496,10 +412,7 @@ function renderMisReservas() {
   `).join('');
 }
 
-/**
- * 5. Cancelación de Reserva (CU: Cancelar Reserva)
- */
-function openCancelModal(reservaId) {
+async function openCancelModal(reservaId) {
   const reserva = SGH_CLIENTE_STATE.misReservas.find(r => r.id === reservaId);
   if (!reserva) return;
 
@@ -511,16 +424,28 @@ function openCancelModal(reservaId) {
     `Presione ACEPTAR para confirmar la anulación.`
   );
 
-  if (confirmCancel) {
-    reserva.estado = 'CANCELADA';
-    renderMisReservas();
-    showClientToast(`La reserva ${reserva.id} ha sido cancelada satisfactoriamente. Se procesó el reembolso de $${reserva.montoTotal.toLocaleString()} a su método de pago.`, 'warning');
+  if (!confirmCancel) return;
+
+  try {
+    const res = await SGH_DB.request(`/api/reservas/${encodeURIComponent(reservaId)}/cancelar`, {
+      method: 'POST',
+      body: { motivo: 'Cancelación solicitada por el huésped', reembolso: true }
+    });
+    if (!res.ok) {
+      showClientToast(res.error || 'No se pudo cancelar la reserva.', 'error');
+      return;
+    }
+
+    await loadClienteData();
+    showClientToast(
+      `La reserva ${reserva.id} ha sido cancelada satisfactoriamente. Se procesó el reembolso de $${reserva.montoTotal.toLocaleString()} a su método de pago.`,
+      'warning'
+    );
+  } catch (err) {
+    showClientToast('Error de conexión al cancelar la reserva.', 'error');
   }
 }
 
-/**
- * Imprimir / Visualizar Voucher Digital
- */
 function printVoucher(reservaId) {
   const r = SGH_CLIENTE_STATE.misReservas.find(item => item.id === reservaId);
   if (!r) return;
@@ -530,7 +455,7 @@ function printVoucher(reservaId) {
     `COMPROBANTE OFICIAL DE RESERVA\n` +
     `========================================\n` +
     `CÓDIGO OFICIAL: ${r.id}\n` +
-    `HUÉSPED TITULAR: ${SGH_CLIENTE_STATE.guestName}\n` +
+    `HUÉSPED TITULAR: ${r.huesped || SGH_CLIENTE_STATE.guestName}\n` +
     `SUITE ASIGNADA: ${r.suiteNombre} (${r.categoria})\n` +
     `CHECK-IN: ${r.checkIn} (15:00 hs)\n` +
     `CHECK-OUT: ${r.checkOut} (12:00 hs)\n` +
@@ -540,15 +465,6 @@ function printVoucher(reservaId) {
     `ACCESO DIGITAL: Código QR Generado\n` +
     `========================================`
   );
-}
-
-/**
- * Utilidades
- */
-function formatDateHuman(dateStr) {
-  const [y, m, d] = dateStr.split('-');
-  const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-  return `${d} ${months[parseInt(m) - 1]} ${y}`;
 }
 
 function showClientToast(message, type = 'info') {

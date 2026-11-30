@@ -12,6 +12,8 @@ USE sgh_620;
 
 -- Limpieza ordenada para re-ejecución segura
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS limpieza_bitacora;
+DROP TABLE IF EXISTS auditorias_suites;
 DROP TABLE IF EXISTS informes_mantenimiento;
 DROP TABLE IF EXISTS incidencias_mantenimiento;
 DROP TABLE IF EXISTS reportes_gerencia;
@@ -63,19 +65,24 @@ CREATE TABLE sesiones (
 -- 3. TABLA DE HABITACIONES / SUITES
 -- =============================================================================
 CREATE TABLE habitaciones (
-  id              VARCHAR(20)   NOT NULL,
-  numero          VARCHAR(10)   NOT NULL,
-  nombre          VARCHAR(120)  NOT NULL,
-  categoria       VARCHAR(80)   NOT NULL,
-  precio_noche    DECIMAL(10,2) NOT NULL,
-  capacidad       TINYINT UNSIGNED NOT NULL,
-  superficie_m2   SMALLINT UNSIGNED NOT NULL,
-  cama            VARCHAR(80)   NOT NULL,
-  vista           VARCHAR(120)  NOT NULL,
-  descripcion     TEXT          NOT NULL,
-  imagen_url      VARCHAR(255)  NULL,
-  badge           VARCHAR(60)   NULL,
-  estado          ENUM('DISPONIBLE', 'OCUPADA', 'LIMPIEZA', 'MANTENIMIENTO') NOT NULL DEFAULT 'DISPONIBLE',
+  id                 VARCHAR(20)   NOT NULL,
+  numero             VARCHAR(10)   NOT NULL,
+  piso               TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  nombre             VARCHAR(120)  NOT NULL,
+  categoria          VARCHAR(80)   NOT NULL,
+  precio_noche       DECIMAL(10,2) NOT NULL,
+  capacidad          TINYINT UNSIGNED NOT NULL,
+  superficie_m2      SMALLINT UNSIGNED NOT NULL,
+  cama               VARCHAR(80)   NOT NULL,
+  vista              VARCHAR(120)  NOT NULL,
+  descripcion        TEXT          NOT NULL,
+  imagen_url         VARCHAR(255)  NULL,
+  badge              VARCHAR(60)   NULL,
+  estado             ENUM('DISPONIBLE', 'OCUPADA', 'LIMPIEZA', 'MANTENIMIENTO') NOT NULL DEFAULT 'DISPONIBLE',
+  limpieza_estado    ENUM('PENDIENTE', 'EN_LIMPIEZA', 'LIMPIA', 'NO_MOLESTAR') NOT NULL DEFAULT 'LIMPIA',
+  limpieza_prioridad ENUM('URGENTE', 'ALTA', 'NORMAL') NOT NULL DEFAULT 'NORMAL',
+  limpieza_ocupacion VARCHAR(80)   NOT NULL DEFAULT 'Disponible',
+  limpieza_nota      VARCHAR(255)  NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_habitaciones_numero (numero),
   KEY idx_habitaciones_estado (estado)
@@ -204,6 +211,52 @@ CREATE TABLE informes_mantenimiento (
 ) ENGINE=InnoDB;
 
 -- =============================================================================
+-- 9. TABLA DE BITÁCORA DE LIMPIEZA (HOUSEKEEPING)
+-- =============================================================================
+CREATE TABLE limpieza_bitacora (
+  id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  habitacion_id      VARCHAR(20)     NULL,
+  ubicacion          VARCHAR(80)     NOT NULL,
+  evento             VARCHAR(160)    NOT NULL,
+  detalle            TEXT            NULL,
+  responsable_id     VARCHAR(20)     NULL,
+  responsable_nombre VARCHAR(120)    NOT NULL,
+  fecha_evento       DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_limpieza_bitacora_hab (habitacion_id),
+  CONSTRAINT fk_limpieza_hab
+    FOREIGN KEY (habitacion_id) REFERENCES habitaciones (id)
+    ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT fk_limpieza_resp
+    FOREIGN KEY (responsable_id) REFERENCES usuarios (id)
+    ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- =============================================================================
+-- 10. TABLA DE AUDITORÍAS DE SUITES (GERENCIA)
+-- =============================================================================
+CREATE TABLE auditorias_suites (
+  id              BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  habitacion_id   VARCHAR(20)      NOT NULL,
+  estado          ENUM('APROBADA', 'PENDIENTE', 'OBSERVADA', 'BLOQUEADA') NOT NULL DEFAULT 'PENDIENTE',
+  puntaje         TINYINT UNSIGNED NOT NULL DEFAULT 100,
+  precio_noche    DECIMAL(10,2)    NOT NULL,
+  checklist_json  TEXT             NOT NULL,
+  auditor_id      VARCHAR(20)      NULL,
+  auditor_nombre  VARCHAR(120)     NOT NULL,
+  notas           TEXT             NULL,
+  fecha_auditoria DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_auditoria_suite_hab (habitacion_id),
+  CONSTRAINT fk_auditoria_suite_hab
+    FOREIGN KEY (habitacion_id) REFERENCES habitaciones (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_auditoria_suite_user
+    FOREIGN KEY (auditor_id) REFERENCES usuarios (id)
+    ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- =============================================================================
 -- DATOS INICIALES (SEED)
 -- =============================================================================
 
@@ -229,16 +282,16 @@ VALUES
 
 -- Habitaciones & Suites iniciales
 INSERT INTO habitaciones
-  (id, numero, nombre, categoria, precio_noche, capacidad, superficie_m2, cama, vista, descripcion, imagen_url, badge, estado)
+  (id, numero, piso, nombre, categoria, precio_noche, capacidad, superficie_m2, cama, vista, descripcion, imagen_url, badge, estado, limpieza_estado, limpieza_prioridad, limpieza_ocupacion, limpieza_nota)
 VALUES
-  ('STE-501', '501', 'Penthouse Imperial',      'Royal Master Suite',     2500.00, 4, 220, '1 King Size Imperial + 1 Queen', 'Panorámica 360° al Lago y Ciudad', 'La cúspide del refinamiento y privacidad. Chimenea de mármol italiano, terraza privada con jacuzzi exterior, servicio de mayordomo las 24 horas y ascensor de acceso directo.', 'img/suite_penthouse.jpg', 'La Joya del Hotel',       'OCUPADA'),
-  ('STE-404', '404', 'Suite Embajador',         'Executive Corner Suite', 1300.00, 2, 135, '1 King Size Premium',            'Vista Frontal al Lago y Bosque',   'Diseñada para la máxima tranquilidad y distinción diplomática. Balcón panorámico con ventanales de suelo a techo, área de reuniones ejecutivas y cava de vinos privada.',       'img/suite_embajador.jpg', 'Más Elegida',             'DISPONIBLE'),
-  ('STE-302', '302', 'Gran Terraza Jardín',     'Deluxe Family Suite',    1100.00, 5, 160, '2 King Size + 1 Sofá Cama',      'Jardines Franceses Privados',      'Espacios generosos y calidez residencial de ensueño. Salón comedor integrado, baño de mármol con doble lavabo y terraza con acceso exclusivo a los jardines del palacio.',      'img/suite_embajador.jpg', 'Familiar Exclusiva',      'DISPONIBLE'),
-  ('STE-205', '205', 'Vista al Lago Superior',  'Premium King Room',       975.00, 2,  95, '1 King Size',                    'Atardecer sobre el Lago',          'Intimidad y sobriedad ejecutiva. Bañera hidromasaje independiente, ropa de cama de algodón egipcio de 1000 hilos y sistema de iluminación bioadaptativa.',                       'img/suite_penthouse.jpg', 'Disponibilidad Inmediata','DISPONIBLE'),
-  ('STE-410', '410', 'Suite Ejecutiva',         'Executive Corner Suite', 1300.00, 2, 130, '1 King Size Premium',            'Vista Panorámica Ciudad',          'Suite ejecutiva equipada con sala de trabajo privada y terraza.',                                                                                                                'img/suite_embajador.jpg', NULL,                      'DISPONIBLE'),
-  ('STE-314', '314', 'Deluxe Superior',         'Deluxe Room',             900.00, 2,  78, '1 King Size',                    'Jardín Interior',                  'Habitación superior con acabados en roble y mármol travertino.',                                                                                                                'img/suite_penthouse.jpg', NULL,                      'DISPONIBLE'),
-  ('STE-304', '304', 'Gran Terraza',            'Deluxe Family Suite',    1050.00, 4, 145, '2 Queen Size',                   'Vista al Lago',                    'Suite de amplio metraje con terraza privada en tercer piso.',                                                                                                                    'img/suite_embajador.jpg', NULL,                      'MANTENIMIENTO'),
-  ('STE-101', '101', 'Suite Jardín Planta Baja','Deluxe Room',             850.00, 2,  75, '1 King Size',                    'Parque Central',                   'Suite con acceso directo al parque y cerradura electrónica RFID.',                                                                                                               'img/suite_penthouse.jpg', NULL,                      'DISPONIBLE');
+  ('STE-501', '501', 5, 'Penthouse Imperial',      'Royal Master Suite',     2500.00, 4, 220, '1 King Size Imperial + 1 Queen', 'Panorámica 360° al Lago y Ciudad', 'La cúspide del refinamiento y privacidad. Chimenea de mármol italiano, terraza privada con jacuzzi exterior, servicio de mayordomo las 24 horas y ascensor de acceso directo.', 'img/suite_penthouse.jpg', 'La Joya del Hotel',       'OCUPADA',       'NO_MOLESTAR', 'NORMAL',  'Huésped en estadía',    'Cartel "No Molestar" en puerta. Reintentar 16:30 hs.'),
+  ('STE-404', '404', 4, 'Suite Embajador',         'Executive Corner Suite', 1300.00, 2, 135, '1 King Size Premium',            'Vista Frontal al Lago y Bosque',   'Diseñada para la máxima tranquilidad y distinción diplomática. Balcón panorámico con ventanales de suelo a techo, área de reuniones ejecutivas y cava de vinos privada.',       'img/suite_embajador.jpg', 'Más Elegida',             'DISPONIBLE',    'EN_LIMPIEZA', 'ALTA',    'Check-out realizado',   'Aseo profundo e inspección de hidromasaje en curso.'),
+  ('STE-302', '302', 3, 'Gran Terraza Jardín',     'Deluxe Family Suite',    1100.00, 5, 160, '2 King Size + 1 Sofá Cama',      'Jardines Franceses Privados',      'Espacios generosos y calidez residencial de ensueño. Salón comedor integrado, baño de mármol con doble lavabo y terraza con acceso exclusivo a los jardines del palacio.',      'img/suite_embajador.jpg', 'Familiar Exclusiva',      'DISPONIBLE',    'LIMPIA',      'NORMAL',  'Disponible / Lista',    'Limpia y notificada al sistema. Lista para recepción.'),
+  ('STE-205', '205', 2, 'Vista al Lago Superior',  'Premium King Room',       975.00, 2,  95, '1 King Size',                    'Atardecer sobre el Lago',          'Intimidad y sobriedad ejecutiva. Bañera hidromasaje independiente, ropa de cama de algodón egipcio de 1000 hilos y sistema de iluminación bioadaptativa.',                       'img/suite_penthouse.jpg', 'Disponibilidad Inmediata','DISPONIBLE',    'PENDIENTE',   'ALTA',    'Reserva pendiente hoy', 'Revisar reposición de amenities y luminarias.'),
+  ('STE-410', '410', 4, 'Suite Ejecutiva',         'Executive Corner Suite', 1300.00, 2, 130, '1 King Size Premium',            'Vista Panorámica Ciudad',          'Suite ejecutiva equipada con sala de trabajo privada y terraza.',                                                                                                                'img/suite_embajador.jpg', NULL,                      'DISPONIBLE',    'LIMPIA',      'NORMAL',  'Disponible',            'Verificada y habilitada sin observaciones.'),
+  ('STE-314', '314', 3, 'Deluxe Superior',         'Deluxe Room',             900.00, 2,  78, '1 King Size',                    'Jardín Interior',                  'Habitación superior con acabados en roble y mármol travertino.',                                                                                                                'img/suite_penthouse.jpg', NULL,                      'DISPONIBLE',    'PENDIENTE',   'NORMAL',  'Check-out reciente',    'Cambio completo de blancos y repaso general.'),
+  ('STE-304', '304', 3, 'Gran Terraza',            'Deluxe Family Suite',    1050.00, 4, 145, '2 Queen Size',                   'Vista al Lago',                    'Suite de amplio metraje con terraza privada en tercer piso.',                                                                                                                    'img/suite_embajador.jpg', NULL,                      'MANTENIMIENTO', 'PENDIENTE',   'URGENTE', 'Check-out realizado',   'Check-in programado a las 15:00 hs. Prioridad alta.'),
+  ('STE-101', '101', 1, 'Suite Jardín Planta Baja','Deluxe Room',             850.00, 2,  75, '1 King Size',                    'Parque Central',                   'Suite con acceso directo al parque y cerradura electrónica RFID.',                                                                                                               'img/suite_penthouse.jpg', NULL,                      'DISPONIBLE',    'LIMPIA',      'NORMAL',  'Disponible',            'Cerradura RFID operativa y habitación higienizada.');
 
 -- Reservas iniciales
 INSERT INTO reservas
@@ -296,3 +349,24 @@ VALUES
   ('INC-2038', 'USR-006', 'Ing. Darío Silva', 'Driver electrónico de 24V quemado por fluctuación de tensión.', 'Sustitución completa de driver y verificación de dimerización.', '2x Lámpara LED Warm 2700K + Driver MeanWell', 115.00, 1.20, 1, '2026-10-25 16:30:00'),
   ('INC-2039', NULL,      'Téc. Marcelo Paz', 'Obstrucción parcial por sedimentación en sifón secundario.',     'Limpieza de conducto, cambio de filtro y sellado perimetral.',  'Sellador polímero neutro + Filtro sifón',      80.00, 0.80, 1, '2026-10-25 14:10:00'),
   ('INC-2040', 'USR-006', 'Ing. Darío Silva', 'Batería de respaldo agotada y desincronización con el servidor de llaves maestras.', 'Reemplazo de celdas y resincronización RFID.', '4x Baterías Litio AA Industrial', 45.00, 0.50, 1, '2026-10-24 11:20:00');
+
+-- Bitácora inicial de limpieza (Housekeeping)
+INSERT INTO limpieza_bitacora
+  (habitacion_id, ubicacion, evento, detalle, responsable_id, responsable_nombre, fecha_evento)
+VALUES
+  ('STE-302', 'Suite 302', 'Habitación Notificada Limpia', 'Lista para recepción sin desperfectos.', 'USR-003', 'Rosaura Mendez', '2026-10-26 13:45:00'),
+  ('STE-501', 'Suite 501', 'Registrado "No Molestar"', 'Cartel en puerta. Reintentar 16:30 hs.', 'USR-004', 'Carmen Vega', '2026-10-26 13:10:00'),
+  ('STE-410', 'Suite 410', 'Habitación Notificada Limpia', 'Checklist 4/4 completado.', 'USR-004', 'Carmen Vega', '2026-10-26 12:25:00');
+
+-- Auditorías iniciales de suites (Gerencia)
+INSERT INTO auditorias_suites
+  (habitacion_id, estado, puntaje, precio_noche, checklist_json, auditor_id, auditor_nombre, notas, fecha_auditoria)
+VALUES
+  ('STE-501', 'PENDIENTE', 80,  2500.00, '{"higiene":true,"climatizacion":true,"seguridad":true,"amenidades":true,"mobiliario":false}',  'USR-001', 'Lic. Mateo González', 'Pendiente revisión de motor de cortina blackout este antes de próximo turno.', '2026-10-25 11:00:00'),
+  ('STE-404', 'OBSERVADA', 80,  1300.00, '{"higiene":true,"climatizacion":true,"seguridad":true,"amenidades":true,"mobiliario":false}',  'USR-002', 'Clara Domínguez',     'Goteo reportado en grifería termostática de hidromasaje (INC-2042 en curso).', '2026-10-26 17:15:00'),
+  ('STE-410', 'APROBADA',  100, 1300.00, '{"higiene":true,"climatizacion":true,"seguridad":true,"amenidades":true,"mobiliario":true}',   'USR-001', 'Lic. Mateo González', 'Cumplimiento integral 5/5. Habilitada para huéspedes VIP.', '2026-10-26 12:40:00'),
+  ('STE-302', 'APROBADA',  100, 1100.00, '{"higiene":true,"climatizacion":true,"seguridad":true,"amenidades":true,"mobiliario":true}',   'USR-001', 'Lic. Mateo González', 'Jacuzzi exterior verificado y blancos impecables.', '2026-10-26 14:05:00'),
+  ('STE-304', 'BLOQUEADA', 60,  1050.00, '{"higiene":false,"climatizacion":false,"seguridad":true,"amenidades":true,"mobiliario":true}', 'USR-001', 'Lic. Mateo González', 'Bloqueada temporalmente por avería urgente en Chiller (INC-2041) y limpieza pendiente.', '2026-10-26 17:45:00'),
+  ('STE-314', 'PENDIENTE', 80,   900.00, '{"higiene":false,"climatizacion":true,"seguridad":true,"amenidades":true,"mobiliario":true}',  'USR-002', 'Clara Domínguez',     'Pendiente inspección posterior al cambio de blancos por check-out reciente.', '2026-10-24 16:10:00'),
+  ('STE-205', 'PENDIENTE', 80,   975.00, '{"higiene":false,"climatizacion":true,"seguridad":true,"amenidades":true,"mobiliario":true}',  'USR-001', 'Lic. Mateo González', 'Luminarias LED reparadas (INC-2038). Falta validación final de amenities.', '2026-10-25 17:00:00'),
+  ('STE-101', 'PENDIENTE', 100,  850.00, '{"higiene":true,"climatizacion":true,"seguridad":true,"amenidades":true,"mobiliario":true}',   'USR-002', 'Clara Domínguez',     'Cerradura RFID reprogramada sin novedades. Lista para re-certificación semanal.', '2026-10-24 11:45:00');
