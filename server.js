@@ -289,8 +289,9 @@ async function handleRegister(req, res) {
   const nombre = String(body.nombre || '').trim();
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
-  const validRoles = ['GERENTE', 'CLIENTE', 'LIMPIEZA', 'MANTENIMIENTO'];
-  const rol = validRoles.includes(body.rol) ? body.rol : 'CLIENTE';
+  // Toda cuenta auto-registrada inicia siempre con rol CLIENTE;
+  // Gerencia asigna otro rol si corresponde a un trabajador.
+  const rol = 'CLIENTE';
 
   if (!nombre || nombre.length < 3) {
     return sendJson(res, 400, { ok: false, error: 'Ingrese su nombre y apellido completo.' });
@@ -361,7 +362,11 @@ async function handlePatchUsuario(req, res, userId) {
   const validStates = ['ACTIVO', 'INHABILITADO'];
 
   const nextRol = body.rol && validRoles.includes(body.rol) ? body.rol : current.rol;
-  const nextDept = body.departamento !== undefined ? String(body.departamento).trim() || current.departamento : current.departamento;
+  const requestedDept = body.departamento !== undefined ? String(body.departamento).trim() : '';
+  let nextDept = requestedDept || current.departamento;
+  if (nextRol !== current.rol && (!requestedDept || requestedDept === getDefaultDepartment(current.rol))) {
+    nextDept = getDefaultDepartment(nextRol);
+  }
   const nextEstado = body.estado && validStates.includes(body.estado) ? body.estado : current.estado;
 
   await pool.query(

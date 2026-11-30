@@ -1,4 +1,4 @@
-﻿/**
+/**
  * SGH - SISTEMA DE GESTIÓN HOTELERA | 620 SGH LUXURY
  * Dashboard Ejecutivo del Gerente conectado a MySQL (sgh_620)
  *
@@ -550,6 +550,7 @@ function getRoleIcon(rol) {
 function openAuditModal(reservaId) {
   const reserva = SGH_STATE.reservas.find(r => r.id === reservaId);
   if (!reserva) return;
+  SGH_STATE.activeAuditReservaId = reserva.id;
 
   const modalBody = document.getElementById('audit-modal-body');
   modalBody.innerHTML = `
@@ -651,6 +652,13 @@ async function submitCancelReserva(e) {
 // 5. LÓGICA DE CASOS DE USO DE USUARIOS (LISTA & ASIGNACIÓN DE ROLES)
 // =============================================================================
 
+const DEFAULT_ROLE_DEPARTMENTS = {
+  GERENTE: 'Dirección General & Operaciones',
+  LIMPIEZA: 'Housekeeping & Gobernanza',
+  MANTENIMIENTO: 'Ingeniería & Mantenimiento',
+  CLIENTE: 'Huésped Registrado'
+};
+
 function openRolesModal(userId) {
   const user = SGH_STATE.usuarios.find(u => u.id === userId);
   if (!user) return;
@@ -666,12 +674,21 @@ function openRolesModal(userId) {
     </div>
   `;
 
+  const deptInput = document.getElementById('role-department');
+  deptInput.value = user.departamento;
+
+  const defaultDeptValues = new Set(Object.values(DEFAULT_ROLE_DEPARTMENTS));
   const radios = document.getElementsByName('selected-role');
   radios.forEach(radio => {
     radio.checked = (radio.value === user.rol);
+    radio.onchange = () => {
+      const currentDept = deptInput.value.trim();
+      if (!currentDept || defaultDeptValues.has(currentDept)) {
+        deptInput.value = DEFAULT_ROLE_DEPARTMENTS[radio.value] || '';
+      }
+    };
   });
 
-  document.getElementById('role-department').value = user.departamento;
   openModal('modal-roles');
 }
 
@@ -791,34 +808,31 @@ function downloadReportSimulated(reportId) {
   const rep = SGH_STATE.reportes.find(r => r.id === reportId);
   if (!rep) return;
 
-  const content = [
-    '============================================================',
-    '620 SGH - SISTEMA DE GESTIÓN HOTELERA | REPORTE DE AUDITORÍA',
-    '============================================================',
-    `Referencia:     ${rep.id}`,
-    `Título:         ${rep.titulo}`,
-    `Categoría:      ${rep.categoria}`,
-    `Fecha Emisión:  ${rep.fecha}`,
-    `Generado Por:   ${rep.generadoPor}`,
-    `Destinatarios:  ${rep.destinatarios}`,
-    `Estado Envío:   ${rep.estadoEnvio}`,
-    '------------------------------------------------------------',
-    'RESUMEN EJECUTIVO:',
-    rep.resumen || 'Sin resumen registrado.',
-    '============================================================'
-  ].join('\n');
+  SGH_DB.downloadTextPdf({
+    filename: `${rep.id}_reporte_sgh.pdf`,
+    title: '620 SGH - Reporte Ejecutivo de Auditoría',
+    subtitle: `Referencia ${rep.id} · ${rep.fecha}`,
+    sections: [
+      {
+        heading: 'Información General',
+        items: [
+          { label: 'Referencia', value: rep.id },
+          { label: 'Título', value: rep.titulo },
+          { label: 'Categoría', value: rep.categoria },
+          { label: 'Fecha Emisión', value: rep.fecha },
+          { label: 'Generado Por', value: rep.generadoPor },
+          { label: 'Destinatarios', value: rep.destinatarios },
+          { label: 'Estado Envío', value: rep.estadoEnvio }
+        ]
+      },
+      {
+        heading: 'Resumen Ejecutivo',
+        items: [rep.resumen || 'Sin resumen registrado.']
+      }
+    ]
+  });
 
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${rep.id}_reporte_sgh.txt`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-
-  showToast(`Reporte ${rep.id} descargado desde el archivo de sgh_620.`);
+  showToast(`Reporte ${rep.id} descargado en formato PDF.`);
 }
 
 // =============================================================================
@@ -870,6 +884,48 @@ function closeModal(modalId) {
 
 function printAudit() {
   window.print();
+}
+
+function downloadAuditReservaPdf() {
+  const reserva = SGH_STATE.reservas.find(r => r.id === SGH_STATE.activeAuditReservaId);
+  if (!reserva || !window.SGH_DB || typeof SGH_DB.downloadTextPdf !== 'function') return;
+
+  const logs = (reserva.auditLog || []).map(log =>
+    `${log.fecha}${log.responsable ? ` · ${log.responsable}` : ''}: ${log.accion}`
+  );
+
+  SGH_DB.downloadTextPdf({
+    filename: `Resumen_Integral_Reserva_${reserva.id}.pdf`,
+    title: '620 SGH - Resumen Integral de Reserva',
+    subtitle: `Auditoría Gerencial · Reserva ${reserva.id}`,
+    sections: [
+      {
+        heading: 'Expediente del Huésped',
+        items: [
+          { label: 'Nombre', value: reserva.huesped },
+          { label: 'Email', value: reserva.email },
+          { label: 'Teléfono', value: reserva.telefono },
+          { label: 'Habitación', value: reserva.habitacion },
+          { label: 'Categoría', value: reserva.categoria }
+        ]
+      },
+      {
+        heading: 'Liquidación Financiera',
+        items: [
+          { label: 'Total Estancia', value: `$${reserva.monto.toLocaleString()} USD` },
+          { label: 'Duración', value: `${reserva.noches} noches (${reserva.checkIn} al ${reserva.checkOut})` },
+          { label: 'Estado de Pago', value: reserva.estadoPago },
+          { label: 'Método de Pago', value: reserva.metodoPago }
+        ]
+      },
+      {
+        heading: 'Pista de Auditoría y Trazabilidad',
+        items: logs.length > 0 ? logs : ['Sin registros de auditoría.']
+      }
+    ]
+  });
+
+  showToast(`PDF Resumen_Integral_Reserva_${reserva.id}.pdf descargado.`);
 }
 
 function showToast(message, type = 'navy') {

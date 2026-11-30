@@ -10,7 +10,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initAuthTabs();
   initPasswordToggles();
   initPasswordStrengthMeter();
-  initRoleSelectors();
   initFormSubmissions();
   initRecoveryModal();
 });
@@ -50,7 +49,7 @@ function initAuthTabs() {
     formLogin.style.display = 'none';
     formRegister.style.display = 'flex';
     headline.textContent = 'Crear Nueva Cuenta';
-    subhead.textContent = 'Complete sus datos y seleccione su rol funcional dentro del ecosistema SGH.';
+    subhead.textContent = 'Complete sus datos para registrarse como cliente dentro del ecosistema SGH.';
   });
 }
 
@@ -123,23 +122,7 @@ function initPasswordStrengthMeter() {
 }
 
 /**
- * 4. Selector de Roles en Registro
- */
-function initRoleSelectors() {
-  const roleCards = document.querySelectorAll('.role-choice-card');
-  roleCards.forEach(card => {
-    card.addEventListener('click', () => {
-      roleCards.forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-
-      const radio = card.querySelector('input[type="radio"]');
-      if (radio) radio.checked = true;
-    });
-  });
-}
-
-/**
- * 5. Manejo de Formularios y Validación contra SGH_DB
+ * 4. Manejo de Formularios y Validación contra SGH_DB
  */
 function initFormSubmissions() {
   const formLogin = document.getElementById('form-login');
@@ -207,7 +190,6 @@ function initFormSubmissions() {
       const email = document.getElementById('reg-email').value.trim();
       const pass = document.getElementById('reg-pass').value;
       const passConf = document.getElementById('reg-pass-conf').value;
-      const selectedRole = document.querySelector('input[name="role-select"]:checked')?.value || 'CLIENTE';
       const termsAccepted = document.getElementById('terms-check')?.checked;
       const submitBtn = formRegister.querySelector('.btn-submit-auth');
 
@@ -239,8 +221,7 @@ function initFormSubmissions() {
         const res = await SGH_DB.registerUser({
           nombre,
           email,
-          password: pass,
-          rol: selectedRole
+          password: pass
         });
 
         submitBtn.disabled = false;
@@ -257,10 +238,6 @@ function initFormSubmissions() {
         );
 
         formRegister.reset();
-        document.querySelectorAll('.role-choice-card').forEach(card => {
-          const radio = card.querySelector('input[type="radio"]');
-          card.classList.toggle('selected', Boolean(radio && radio.checked));
-        });
         const meterFill = document.getElementById('meter-fill');
         const meterText = document.getElementById('meter-text');
         if (meterFill) meterFill.style.width = '0%';

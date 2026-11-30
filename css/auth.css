@@ -571,63 +571,6 @@ html, body {
   color: var(--navy-900);
 }
 
-/* Role Selector Grid in Register View */
-.role-choice-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.55rem;
-  margin-top: 0.25rem;
-}
-
-.role-choice-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.65rem 0.75rem;
-  border: 1.5px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--bg-subtle);
-  cursor: pointer;
-  transition: var(--transition);
-}
-
-.role-choice-card:hover {
-  border-color: var(--border-medium);
-  background: #ffffff;
-}
-
-.role-choice-card.selected {
-  border-color: var(--navy-700);
-  background: var(--navy-50);
-}
-
-.role-choice-radio {
-  display: none;
-}
-
-.role-choice-icon {
-  font-size: 1.15rem;
-  color: var(--navy-700);
-}
-
-.role-choice-meta {
-  display: flex;
-  flex-direction: column;
-}
-
-.role-choice-title {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--navy-900);
-  line-height: 1.2;
-}
-
-.role-choice-badge {
-  font-size: 0.64rem;
-  color: var(--text-muted);
-}
-
 /* Checkboxes & Auxiliary Rows */
 .form-options-row {
   display: flex;
@@ -875,9 +818,6 @@ html, body {
   }
   .auth-panel {
     padding: 2rem 1.25rem;
-  }
-  .role-choice-grid {
-    grid-template-columns: 1fr;
   }
   .demo-chips {
     flex-direction: column;

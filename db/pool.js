@@ -115,6 +115,21 @@ async function ensureSchema() {
           ON DELETE SET NULL ON UPDATE CASCADE
       ) ENGINE=InnoDB
     `);
+
+    const roomImageUpdates = [
+      ['STE-302', 'img/suite_terraza_jardin.jpg', 'img/suite_embajador.jpg'],
+      ['STE-205', 'img/suite_lago_superior.jpg', 'img/suite_penthouse.jpg'],
+      ['STE-410', 'img/suite_ejecutiva_410.jpg', 'img/suite_embajador.jpg'],
+      ['STE-314', 'img/suite_deluxe_314.jpg', 'img/suite_penthouse.jpg'],
+      ['STE-304', 'img/suite_gran_terraza_304.jpg', 'img/suite_embajador.jpg'],
+      ['STE-101', 'img/suite_jardin_pb_101.jpg', 'img/suite_penthouse.jpg']
+    ];
+    for (const [id, nextUrl, legacyUrl] of roomImageUpdates) {
+      await conn.query(
+        'UPDATE habitaciones SET imagen_url = ? WHERE id = ? AND imagen_url = ?',
+        [nextUrl, id, legacyUrl]
+      );
+    }
   } finally {
     conn.release();
   }

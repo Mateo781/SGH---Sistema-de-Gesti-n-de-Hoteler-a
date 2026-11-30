@@ -1457,3 +1457,30 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #voucher-modal.active,
+  #voucher-modal.active * {
+    visibility: visible;
+  }
+  #voucher-modal.active {
+    position: static;
+    background: transparent;
+    padding: 0;
+    overflow: visible;
+  }
+  #voucher-modal.active .booking-modal-card {
+    box-shadow: none;
+    border: 1px solid #cbd5e1;
+    max-width: 100%;
+    width: 100%;
+    max-height: none;
+  }
+  #voucher-modal.active .modal-close-cross,
+  #voucher-modal.active .dialog-actions-row {
+    display: none !important;
+  }
+}

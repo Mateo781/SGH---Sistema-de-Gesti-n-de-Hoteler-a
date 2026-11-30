@@ -839,14 +839,59 @@ function printVoucher(reservaId) {
       <button type="button" class="btn-dialog-secondary" onclick="document.getElementById('voucher-modal').classList.remove('active')">
         Cerrar
       </button>
-      <button type="button" class="btn-book-suite" onclick="window.print()">
+      <button type="button" class="btn-dialog-secondary" onclick="window.print()">
         <i class="ph-bold ph-printer"></i>
-        <span>Imprimir Voucher</span>
+        <span>Imprimir</span>
+      </button>
+      <button type="button" class="btn-book-suite" onclick="downloadVoucherPdf('${r.id}')">
+        <i class="ph-bold ph-file-pdf"></i>
+        <span>Descargar PDF</span>
       </button>
     </div>
   `;
 
   modal.classList.add('active');
+}
+
+function downloadVoucherPdf(reservaId) {
+  const r = SGH_CLIENTE_STATE.misReservas.find(item => item.id === reservaId);
+  if (!r || !window.SGH_DB || typeof SGH_DB.downloadTextPdf !== 'function') return;
+
+  SGH_DB.downloadTextPdf({
+    filename: `Resumen_Reserva_${r.id}.pdf`,
+    title: '620 SGH - Resumen Integral de Reserva',
+    subtitle: `Comprobante Oficial de Estancia · Referencia ${r.id}`,
+    sections: [
+      {
+        heading: 'Datos de la Reserva',
+        items: [
+          { label: 'Código Oficial', value: r.id },
+          { label: 'Estado', value: r.estado },
+          { label: 'Huésped Titular', value: r.huesped || SGH_CLIENTE_STATE.guestName },
+          { label: 'Habitación', value: `${r.suiteNombre} (${r.categoria})` }
+        ]
+      },
+      {
+        heading: 'Fechas y Estadía',
+        items: [
+          { label: 'Check-in', value: `${r.checkIn} · 15:00 hs` },
+          { label: 'Check-out', value: `${r.checkOut} · 12:00 hs` },
+          { label: 'Duración', value: `${r.noches} noche${r.noches > 1 ? 's' : ''}` },
+          { label: 'Huéspedes', value: `${r.huespedes || 2} huésped(es)` }
+        ]
+      },
+      {
+        heading: 'Liquidación y Acceso',
+        items: [
+          { label: 'Importe Total', value: `$${r.montoTotal.toLocaleString()} USD` },
+          { label: 'Método de Pago', value: r.metodoPago },
+          { label: 'Servicios', value: 'Acceso Digital Habilitado · Desayuno gourmet incluido' }
+        ]
+      }
+    ]
+  });
+
+  showClientToast(`PDF Resumen_Reserva_${r.id}.pdf descargado correctamente.`, 'success');
 }
 
 function showClientToast(message, type = 'info') {

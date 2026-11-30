@@ -16,7 +16,7 @@
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
   
   <!-- Hoja de estilos en carpeta /css -->
-  <link rel="stylesheet" href="../css/styles.css?v=15">
+  <link rel="stylesheet" href="../css/styles.css?v=16">
 </head>
 <body>
   <div class="app-layout">
@@ -937,7 +937,10 @@
       <div class="modal-footer">
         <button type="button" class="btn-ghost" onclick="closeModal('modal-audit-reserva')">Cerrar</button>
         <button type="button" class="btn-outline" id="btn-print-audit" onclick="printAudit()">
-          <i class="ph ph-printer"></i> Imprimir Ficha de Auditoría
+          <i class="ph ph-printer"></i> Imprimir Ficha
+        </button>
+        <button type="button" class="btn-primary-action" id="btn-download-audit-pdf" onclick="downloadAuditReservaPdf()">
+          <i class="ph-bold ph-file-pdf"></i> Descargar PDF
         </button>
       </div>
     </div>
@@ -981,7 +984,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <!-- Base de datos inicial y script modular en carpeta /js -->
-  <script src="../js/db.js?v=2"></script>
-  <script src="../js/app.js?v=15"></script>
+  <script src="../js/db.js?v=3"></script>
+  <script src="../js/app.js?v=16"></script>
 </body>
 </html>
