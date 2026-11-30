@@ -1,10 +1,10 @@
 /**
  * SGH - SISTEMA DE GESTIÓN HOTELERA | PORTAL DEL CLIENTE
- * Controlador conectado a MySQL (sgh_620) mediante API REST:
- * 1. Consultar Disponibilidad de Habitaciones
- * 2. Realizar Reserva (<<include>> Procesar Pago)
- * 3. Consultar Mis Reservas
- * 4. Cancelar Reserva (<<extend>> Mis Reservas)
+ * Controlador dinámico conectado a MySQL (sgh_620) mediante API REST:
+ * 1. Consultar Disponibilidad de Habitaciones (fechas, capacidad, categoría, orden)
+ * 2. Realizar Reserva (<<include>> Procesar Pago dinámico)
+ * 3. Consultar Mis Reservas (filtros de estado y voucher modal)
+ * 4. Cancelar Reserva (<<extend>> Mis Reservas con modal interactivo)
  */
 
 let SGH_SUITES = [];
@@ -13,11 +13,36 @@ const SGH_CLIENTE_STATE = {
   activeSection: 'section-catalogo',
   selectedSuite: null,
   guestName: '',
-  checkInDate: '2026-11-05',
-  checkOutDate: '2026-11-10',
+  checkInDate: '',
+  checkOutDate: '',
   huespedes: 2,
+  sortBy: 'featured',
+  paymentMethod: 'TARJETA',
+  reservasFilter: 'ALL',
   misReservas: []
 };
+
+function toIsoDate(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function addDays(isoDate, days) {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() + days);
+  return toIsoDate(dt);
+}
+
+function calcNights(checkIn, checkOut) {
+  if (!checkIn || !checkOut) return 1;
+  const d1 = new Date(`${checkIn}T00:00:00`);
+  const d2 = new Date(`${checkOut}T00:00:00`);
+  const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+  return isNaN(diff) || diff <= 0 ? 1 : diff;
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!window.SGH_DB) return;
@@ -27,9 +52,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   SGH_CLIENTE_STATE.guestName = activeUser.nombre;
   const avatarEl = document.querySelector('.guest-avatar');
   const nameEl = document.querySelector('.guest-name');
+  const roleTagEl = document.getElementById('guest-role-tag');
   const heroLead = document.querySelector('.hero-lead-text');
+
   if (avatarEl) avatarEl.textContent = activeUser.iniciales;
   if (nameEl) nameEl.textContent = activeUser.nombre;
+  if (roleTagEl) {
+    const label = activeUser.rol === 'GERENTE' ? 'Gerencia' : 'Huésped';
+    roleTagEl.innerHTML = `<i class="ph-fill ph-user-check"></i> ${label}`;
+  }
   if (heroLead) {
     heroLead.textContent = `Bienvenido/a a 620 SGH, ${activeUser.nombre}. Seleccione entre nuestras suites privadas con servicio de mayordomo las 24 horas, terrazas panorámicas y privacidad absoluta.`;
   }
@@ -47,27 +78,60 @@ document.addEventListener('DOMContentLoaded', async () => {
   initClientNavigation();
   initAvailabilitySearch();
   initBookingModal();
+  initAuxModals();
+  initReservasFilters();
   await loadClienteData();
 });
 
 async function loadClienteData() {
   try {
+    const checkIn = document.getElementById('search-checkin')?.value || '';
+    const checkOut = document.getElementById('search-checkout')?.value || '';
+    const query = checkIn && checkOut ? `?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}` : '';
+
     const [habRes, resRes] = await Promise.all([
-      SGH_DB.request('/api/habitaciones'),
+      SGH_DB.request(`/api/habitaciones${query}`),
       SGH_DB.request('/api/reservas')
     ]);
 
     if (habRes.ok) {
       SGH_SUITES = (habRes.habitaciones || []).filter(h => h.disponible);
+      populateDynamicSearchOptions();
     }
     if (resRes.ok) {
       SGH_CLIENTE_STATE.misReservas = resRes.reservas || [];
     }
 
-    renderSuitesCatalog(SGH_SUITES);
+    applyCatalogFilters(false);
     renderMisReservas();
   } catch (err) {
     showClientToast('Error al cargar los datos desde la base de datos sgh_620.', 'error');
+  }
+}
+
+function populateDynamicSearchOptions() {
+  const catSelect = document.getElementById('search-category');
+  const guestsSelect = document.getElementById('search-guests');
+
+  if (catSelect) {
+    const prevCat = catSelect.value || 'ALL';
+    const categorias = [...new Set(SGH_SUITES.map(s => s.categoria).filter(Boolean))].sort();
+    catSelect.innerHTML = `<option value="ALL">Todas las Categorías</option>` +
+      categorias.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+    if (categorias.includes(prevCat)) {
+      catSelect.value = prevCat;
+    }
+  }
+
+  if (guestsSelect) {
+    const prevGuests = parseInt(guestsSelect.value, 10) || 2;
+    const maxCap = SGH_SUITES.reduce((max, s) => Math.max(max, Number(s.capacidad) || 1), 4);
+    let optionsHtml = '';
+    for (let i = 1; i <= maxCap; i++) {
+      optionsHtml += `<option value="${i}">${i} ${i === 1 ? 'Huésped' : 'Huéspedes'}</option>`;
+    }
+    guestsSelect.innerHTML = optionsHtml;
+    guestsSelect.value = String(Math.min(prevGuests, maxCap));
   }
 }
 
@@ -94,37 +158,144 @@ function switchClientSection(sectionId) {
     sec.classList.toggle('active', sec.id === sectionId);
   });
 
+  const searchWidget = document.getElementById('search-bar-widget');
+  if (searchWidget) {
+    searchWidget.style.display = sectionId === 'section-catalogo' ? '' : 'none';
+  }
+
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function initAvailabilitySearch() {
-  const btnSearch = document.getElementById('btn-search-availability');
+  const checkInEl = document.getElementById('search-checkin');
+  const checkOutEl = document.getElementById('search-checkout');
   const catFilter = document.getElementById('search-category');
   const guestsFilter = document.getElementById('search-guests');
+  const sortSelect = document.getElementById('catalog-sort');
+  const btnSearch = document.getElementById('btn-search-availability');
 
-  if (btnSearch) {
-    btnSearch.addEventListener('click', () => {
-      const selectedCat = catFilter.value;
-      const selectedGuests = parseInt(guestsFilter.value, 10) || 1;
+  const todayIso = toIsoDate(new Date());
+  const defaultIn = addDays(todayIso, 1);
+  const defaultOut = addDays(defaultIn, 4);
 
-      let filtered = SGH_SUITES;
-      if (selectedCat !== 'ALL') {
-        filtered = filtered.filter(
-          s =>
-            s.categoria.toLowerCase().includes(selectedCat.toLowerCase()) ||
-            s.nombre.toLowerCase().includes(selectedCat.toLowerCase())
-        );
+  if (checkInEl && checkOutEl) {
+    checkInEl.min = todayIso;
+    if (!checkInEl.value) checkInEl.value = defaultIn;
+
+    const minOut = addDays(checkInEl.value, 1);
+    checkOutEl.min = minOut;
+    if (!checkOutEl.value || checkOutEl.value <= checkInEl.value) {
+      checkOutEl.value = defaultOut > checkInEl.value ? defaultOut : minOut;
+    }
+
+    SGH_CLIENTE_STATE.checkInDate = checkInEl.value;
+    SGH_CLIENTE_STATE.checkOutDate = checkOutEl.value;
+
+    checkInEl.addEventListener('change', () => {
+      if (!checkInEl.value) checkInEl.value = todayIso;
+      const nextMinOut = addDays(checkInEl.value, 1);
+      checkOutEl.min = nextMinOut;
+      if (!checkOutEl.value || checkOutEl.value <= checkInEl.value) {
+        checkOutEl.value = nextMinOut;
       }
-
-      filtered = filtered.filter(s => s.capacidad >= selectedGuests);
-
-      renderSuitesCatalog(filtered);
-      showClientToast(`Búsqueda actualizada: ${filtered.length} suites disponibles para sus fechas.`, 'info');
+      SGH_CLIENTE_STATE.checkInDate = checkInEl.value;
+      SGH_CLIENTE_STATE.checkOutDate = checkOutEl.value;
+      applyCatalogFilters(false);
     });
+
+    checkOutEl.addEventListener('change', () => {
+      if (!checkOutEl.value || checkOutEl.value <= checkInEl.value) {
+        checkOutEl.value = addDays(checkInEl.value, 1);
+      }
+      SGH_CLIENTE_STATE.checkOutDate = checkOutEl.value;
+      applyCatalogFilters(false);
+    });
+  }
+
+  if (catFilter) {
+    catFilter.addEventListener('change', () => applyCatalogFilters(false));
+  }
+  if (guestsFilter) {
+    guestsFilter.addEventListener('change', () => applyCatalogFilters(false));
+  }
+  if (sortSelect) {
+    sortSelect.addEventListener('change', () => {
+      SGH_CLIENTE_STATE.sortBy = sortSelect.value;
+      applyCatalogFilters(false);
+    });
+  }
+  if (btnSearch) {
+    btnSearch.addEventListener('click', () => applyCatalogFilters(true));
   }
 }
 
-function renderSuitesCatalog(suitesList) {
+function isSuiteAvailableForDates(suite, checkIn, checkOut) {
+  if (!suite.disponible) return false;
+  if (!checkIn || !checkOut || checkOut <= checkIn) return true;
+  const reservas = Array.isArray(suite.reservasFechas) ? suite.reservasFechas : [];
+  return !reservas.some(rf => rf.checkIn < checkOut && rf.checkOut > checkIn);
+}
+
+function applyCatalogFilters(showToast = false) {
+  const checkIn = document.getElementById('search-checkin')?.value || SGH_CLIENTE_STATE.checkInDate;
+  const checkOut = document.getElementById('search-checkout')?.value || SGH_CLIENTE_STATE.checkOutDate;
+  const selectedCat = document.getElementById('search-category')?.value || 'ALL';
+  const selectedGuests = parseInt(document.getElementById('search-guests')?.value, 10) || 1;
+  const sortBy = document.getElementById('catalog-sort')?.value || SGH_CLIENTE_STATE.sortBy;
+
+  SGH_CLIENTE_STATE.checkInDate = checkIn;
+  SGH_CLIENTE_STATE.checkOutDate = checkOut;
+  SGH_CLIENTE_STATE.huespedes = selectedGuests;
+
+  let filtered = SGH_SUITES.filter(s => isSuiteAvailableForDates(s, checkIn, checkOut));
+
+  if (selectedCat !== 'ALL') {
+    filtered = filtered.filter(
+      s =>
+        s.categoria.toLowerCase() === selectedCat.toLowerCase() ||
+        s.categoria.toLowerCase().includes(selectedCat.toLowerCase()) ||
+        s.nombre.toLowerCase().includes(selectedCat.toLowerCase())
+    );
+  }
+
+  filtered = filtered.filter(s => Number(s.capacidad) >= selectedGuests);
+
+  if (sortBy === 'price-asc') {
+    filtered.sort((a, b) => a.precioNoche - b.precioNoche);
+  } else if (sortBy === 'price-desc') {
+    filtered.sort((a, b) => b.precioNoche - a.precioNoche);
+  } else if (sortBy === 'capacity-desc') {
+    filtered.sort((a, b) => b.capacidad - a.capacidad || a.precioNoche - b.precioNoche);
+  }
+
+  const nights = calcNights(checkIn, checkOut);
+  const metaEl = document.getElementById('catalog-results-meta');
+  if (metaEl) {
+    metaEl.textContent = `${filtered.length} suite${filtered.length === 1 ? '' : 's'} disponible${filtered.length === 1 ? '' : 's'} para ${nights} noche${nights === 1 ? '' : 's'} (${checkIn} al ${checkOut}) · Confirmación inmediata.`;
+  }
+
+  renderSuitesCatalog(filtered, nights);
+
+  if (showToast) {
+    showClientToast(
+      `Disponibilidad actualizada: ${filtered.length} habitación${filtered.length === 1 ? '' : 'es'} libre${filtered.length === 1 ? '' : 's'} para ${nights} noche${nights === 1 ? '' : 's'}.`,
+      'info'
+    );
+  }
+}
+
+function resetCatalogFilters() {
+  const catFilter = document.getElementById('search-category');
+  const guestsFilter = document.getElementById('search-guests');
+  const sortSelect = document.getElementById('catalog-sort');
+  if (catFilter) catFilter.value = 'ALL';
+  if (guestsFilter) guestsFilter.value = '1';
+  if (sortSelect) sortSelect.value = 'featured';
+  SGH_CLIENTE_STATE.sortBy = 'featured';
+  applyCatalogFilters(true);
+}
+
+function renderSuitesCatalog(suitesList, nights = 1) {
   const container = document.getElementById('suites-catalog-grid');
   if (!container) return;
 
@@ -132,9 +303,9 @@ function renderSuitesCatalog(suitesList) {
     container.innerHTML = `
       <div style="grid-column: span 2; text-align: center; padding: 4rem 2rem; background: #ffffff; border-radius: var(--radius-lg); border: 1px dashed var(--border-medium);">
         <i class="ph-thin ph-calendar-x" style="font-size: 3.5rem; color: var(--navy-600); margin-bottom: 1rem; display: block;"></i>
-        <h3 style="font-family: var(--font-serif); font-size: 1.8rem; color: var(--navy-900); margin-bottom: 0.5rem;">No se encontraron suites con esos criterios</h3>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">Pruebe ajustando el número de huéspedes o la categoría seleccionada.</p>
-        <button class="btn-book-suite" style="margin-top: 1.5rem;" onclick="renderSuitesCatalog(SGH_SUITES)">
+        <h3 style="font-family: var(--font-serif); font-size: 1.8rem; color: var(--navy-900); margin-bottom: 0.5rem;">No se encontraron suites disponibles</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Pruebe ajustando las fechas de estadía, el número de huéspedes o la categoría seleccionada.</p>
+        <button class="btn-book-suite" style="margin-top: 1.5rem;" onclick="resetCatalogFilters()">
           <i class="ph ph-arrow-clockwise"></i> Restablecer Filtros
         </button>
       </div>
@@ -142,56 +313,63 @@ function renderSuitesCatalog(suitesList) {
     return;
   }
 
-  container.innerHTML = suitesList.map(suite => `
-    <article class="suite-card">
-      <div class="suite-card-image-wrap">
-        <img src="${suite.imagen}" alt="${suite.nombre}" class="suite-card-image">
-        <span class="suite-badge-floating ${(suite.badge || '').includes('Joya') ? 'gold' : ''}">
-          <i class="ph-bold ph-star"></i> ${suite.badge || 'Suite Exclusiva'}
-        </span>
-        <div class="suite-price-pill">
-          <span class="suite-price-val">$${suite.precioNoche.toLocaleString()}</span>
-          <span class="suite-price-period">/ noche</span>
-        </div>
-      </div>
-
-      <div class="suite-card-body">
-        <div>
-          <span style="font-size:0.75rem; font-weight:700; color:var(--accent-gold); text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.25rem;">
-            SUITE ${suite.numero} · ${suite.categoria}
+  container.innerHTML = suitesList.map(suite => {
+    const staySubtotal = suite.precioNoche * nights;
+    return `
+      <article class="suite-card">
+        <div class="suite-card-image-wrap">
+          <img src="${suite.imagen}" alt="${suite.nombre}" class="suite-card-image">
+          <span class="suite-badge-floating ${(suite.badge || '').includes('Joya') ? 'gold' : ''}">
+            <i class="ph-bold ph-star"></i> ${suite.badge || 'Suite Exclusiva'}
           </span>
-          <h3 class="suite-title">${suite.nombre}</h3>
-          <p class="suite-description">${suite.descripcion}</p>
+          <div class="suite-price-pill">
+            <span class="suite-price-val">$${suite.precioNoche.toLocaleString()}</span>
+            <span class="suite-price-period">/ noche</span>
+          </div>
         </div>
 
-        <div>
-          <div class="suite-amenities-strip">
-            <div class="amenity-item" title="Superficie total">
-              <i class="ph-bold ph-arrows-out"></i> ${suite.superficie}
-            </div>
-            <div class="amenity-item" title="Capacidad máxima de huéspedes">
-              <i class="ph-bold ph-users"></i> Hasta ${suite.capacidad} Pers.
-            </div>
-            <div class="amenity-item" title="Cama de lujo">
-              <i class="ph-bold ph-bed"></i> ${suite.cama.split('+')[0]}
+        <div class="suite-card-body">
+          <div>
+            <span style="font-size:0.75rem; font-weight:700; color:var(--accent-gold); text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.25rem;">
+              HAB ${suite.numero} · ${suite.categoria}
+            </span>
+            <h3 class="suite-title">${suite.nombre}</h3>
+            <p class="suite-description">${suite.descripcion}</p>
+            <div class="suite-stay-estimate">
+              <i class="ph-bold ph-receipt"></i>
+              Estimado ${nights} noche${nights > 1 ? 's' : ''}: $${staySubtotal.toLocaleString()} + impuestos
             </div>
           </div>
 
-          <div class="suite-card-footer">
-            <div class="availability-indicator">
-              <span class="dot-pulse"></span>
-              <span>Confirmación Instantánea</span>
+          <div>
+            <div class="suite-amenities-strip">
+              <div class="amenity-item" title="Superficie total">
+                <i class="ph-bold ph-arrows-out"></i> ${suite.superficie}
+              </div>
+              <div class="amenity-item" title="Capacidad máxima de huéspedes">
+                <i class="ph-bold ph-users"></i> Hasta ${suite.capacidad} Pers.
+              </div>
+              <div class="amenity-item" title="Cama de lujo">
+                <i class="ph-bold ph-bed"></i> ${suite.cama.split('+')[0]}
+              </div>
             </div>
 
-            <button class="btn-book-suite" onclick="openBookingModal('${suite.id}')">
-              <span>Reservar Suite</span>
-              <i class="ph-bold ph-arrow-right"></i>
-            </button>
+            <div class="suite-card-footer">
+              <div class="availability-indicator">
+                <span class="dot-pulse"></span>
+                <span>Disponible en sus fechas</span>
+              </div>
+
+              <button class="btn-book-suite" onclick="openBookingModal('${suite.id}')">
+                <span>Reservar Habitación</span>
+                <i class="ph-bold ph-arrow-right"></i>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </article>
-  `).join('');
+      </article>
+    `;
+  }).join('');
 }
 
 function initBookingModal() {
@@ -209,14 +387,30 @@ function initBookingModal() {
   const checkInInput = document.getElementById('booking-checkin');
   const checkOutInput = document.getElementById('booking-checkout');
   if (checkInInput && checkOutInput) {
-    checkInInput.addEventListener('change', updateBookingCalculations);
-    checkOutInput.addEventListener('change', updateBookingCalculations);
+    checkInInput.addEventListener('change', () => {
+      if (checkInInput.value) {
+        const minOut = addDays(checkInInput.value, 1);
+        checkOutInput.min = minOut;
+        if (!checkOutInput.value || checkOutInput.value <= checkInInput.value) {
+          checkOutInput.value = minOut;
+        }
+      }
+      updateBookingCalculations();
+    });
+    checkOutInput.addEventListener('change', () => {
+      if (checkInInput.value && (!checkOutInput.value || checkOutInput.value <= checkInInput.value)) {
+        checkOutInput.value = addDays(checkInInput.value, 1);
+      }
+      updateBookingCalculations();
+    });
   }
 
   document.querySelectorAll('.pay-card-pill').forEach(pill => {
     pill.addEventListener('click', () => {
       document.querySelectorAll('.pay-card-pill').forEach(p => p.classList.remove('active'));
       pill.classList.add('active');
+      const method = pill.getAttribute('data-method') || 'TARJETA';
+      updatePaymentMethodUI(method);
     });
   });
 
@@ -228,6 +422,43 @@ function initBookingModal() {
   }
 }
 
+function updatePaymentMethodUI(method) {
+  SGH_CLIENTE_STATE.paymentMethod = method;
+  const cardFields = document.getElementById('payment-card-fields');
+  const altInfo = document.getElementById('payment-alt-info');
+  const cardInputs = [
+    document.getElementById('card-number'),
+    document.getElementById('card-exp'),
+    document.getElementById('card-cvv')
+  ].filter(Boolean);
+
+  if (method === 'TARJETA') {
+    if (cardFields) cardFields.style.display = '';
+    if (altInfo) altInfo.style.display = 'none';
+    cardInputs.forEach(inp => { inp.required = true; });
+  } else if (method === 'RECEPCION') {
+    if (cardFields) cardFields.style.display = 'none';
+    cardInputs.forEach(inp => { inp.required = false; });
+    if (altInfo) {
+      altInfo.style.display = 'block';
+      altInfo.innerHTML = `
+        <strong><i class="ph-bold ph-bank"></i> Pago en Recepción (Check-in):</strong>
+        Su suite quedará garantizada inmediatamente. Podrá abonar el importe total al momento de realizar el check-in en el lobby principal de 620 SGH.
+      `;
+    }
+  } else {
+    if (cardFields) cardFields.style.display = 'none';
+    cardInputs.forEach(inp => { inp.required = false; });
+    if (altInfo) {
+      altInfo.style.display = 'block';
+      altInfo.innerHTML = `
+        <strong><i class="ph-bold ph-currency-dollar"></i> Transferencia Bancaria SGH:</strong>
+        Al confirmar, recibirá su código de reserva y los datos de la cuenta corporativa (620 SGH Hospitality) para acreditar el pago antes de su llegada.
+      `;
+    }
+  }
+}
+
 function openBookingModal(suiteId) {
   const suite = SGH_SUITES.find(s => s.id === suiteId);
   if (!suite) return;
@@ -235,21 +466,39 @@ function openBookingModal(suiteId) {
   SGH_CLIENTE_STATE.selectedSuite = suite;
 
   document.getElementById('modal-suite-title').textContent = suite.nombre;
-  document.getElementById('modal-suite-cat').textContent = `SUITE ${suite.numero} · ${suite.categoria}`;
+  document.getElementById('modal-suite-cat').textContent = `HAB ${suite.numero} · ${suite.categoria}`;
   document.getElementById('modal-suite-img').src = suite.imagen;
   document.getElementById('modal-price-night').textContent = `$${suite.precioNoche.toLocaleString()}`;
 
-  const searchIn = document.getElementById('search-checkin')?.value;
-  const searchOut = document.getElementById('search-checkout')?.value;
+  const todayIso = toIsoDate(new Date());
+  const searchIn = document.getElementById('search-checkin')?.value || addDays(todayIso, 1);
+  const searchOut = document.getElementById('search-checkout')?.value || addDays(searchIn, 4);
 
-  const today = new Date();
-  const dIn = new Date(today);
-  dIn.setDate(today.getDate() + 5);
-  const dOut = new Date(dIn);
-  dOut.setDate(dIn.getDate() + 4);
+  const bookingInEl = document.getElementById('booking-checkin');
+  const bookingOutEl = document.getElementById('booking-checkout');
+  if (bookingInEl && bookingOutEl) {
+    bookingInEl.min = todayIso;
+    bookingInEl.value = searchIn;
+    bookingOutEl.min = addDays(searchIn, 1);
+    bookingOutEl.value = searchOut > searchIn ? searchOut : addDays(searchIn, 1);
+  }
 
-  document.getElementById('booking-checkin').value = searchIn || dIn.toISOString().split('T')[0];
-  document.getElementById('booking-checkout').value = searchOut || dOut.toISOString().split('T')[0];
+  const bookingGuestsEl = document.getElementById('booking-guests');
+  if (bookingGuestsEl) {
+    const maxCap = Math.max(1, Number(suite.capacidad) || 2);
+    const desiredGuests = Math.min(parseInt(document.getElementById('search-guests')?.value, 10) || 2, maxCap);
+    let opts = '';
+    for (let i = 1; i <= maxCap; i++) {
+      opts += `<option value="${i}">${i} ${i === 1 ? 'Huésped' : 'Huéspedes'}</option>`;
+    }
+    bookingGuestsEl.innerHTML = opts;
+    bookingGuestsEl.value = String(desiredGuests);
+  }
+
+  document.querySelectorAll('.pay-card-pill').forEach(p => {
+    p.classList.toggle('active', p.getAttribute('data-method') === 'TARJETA');
+  });
+  updatePaymentMethodUI('TARJETA');
 
   updateBookingCalculations();
   document.getElementById('booking-modal').classList.add('active');
@@ -261,11 +510,7 @@ function updateBookingCalculations() {
 
   const inVal = document.getElementById('booking-checkin').value;
   const outVal = document.getElementById('booking-checkout').value;
-
-  const d1 = new Date(inVal);
-  const d2 = new Date(outVal);
-  let diffDays = Math.ceil((d2 - d1) / (1000 * 60 * 60 * 24));
-  if (diffDays <= 0 || isNaN(diffDays)) diffDays = 1;
+  const diffDays = calcNights(inVal, outVal);
 
   const subtotal = suite.precioNoche * diffDays;
   const serviceFee = Math.round(subtotal * 0.10);
@@ -287,10 +532,15 @@ async function processBookingPayment() {
   const inVal = document.getElementById('booking-checkin').value;
   const outVal = document.getElementById('booking-checkout').value;
   const huespedes = parseInt(document.getElementById('booking-guests')?.value, 10) || 2;
-  const activePay = document.querySelector('.pay-card-pill.active');
-  const metodoPago = activePay ? activePay.textContent.trim() : 'Visa Signature Platinum •••• 4920';
-  const btnSubmit = document.getElementById('btn-confirm-payment');
 
+  let metodoPago = 'Visa Signature Platinum •••• 4920';
+  if (SGH_CLIENTE_STATE.paymentMethod === 'RECEPCION') {
+    metodoPago = 'Pago en Recepción (Check-in)';
+  } else if (SGH_CLIENTE_STATE.paymentMethod === 'TRANSFERENCIA') {
+    metodoPago = 'Transferencia Bancaria SGH';
+  }
+
+  const btnSubmit = document.getElementById('btn-confirm-payment');
   btnSubmit.disabled = true;
   btnSubmit.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Procesando transacción segura...';
 
@@ -322,8 +572,22 @@ async function processBookingPayment() {
     showClientToast('Error de conexión al procesar la reserva.', 'error');
   } finally {
     btnSubmit.disabled = false;
-    btnSubmit.innerHTML = '<i class="ph-bold ph-shield-check"></i> <span>Confirmar y Garantizar Reserva</span>';
+    btnSubmit.innerHTML = '<i class="ph-bold ph-lock-key"></i> <span>Confirmar y Pagar <span id="btn-payment-amount">$0</span></span>';
+    updateBookingCalculations();
   }
+}
+
+function initReservasFilters() {
+  const filterBar = document.getElementById('reservas-filter-bar');
+  if (!filterBar) return;
+  filterBar.querySelectorAll('.reserva-filter-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      filterBar.querySelectorAll('.reserva-filter-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      SGH_CLIENTE_STATE.reservasFilter = pill.getAttribute('data-filter') || 'ALL';
+      renderMisReservas();
+    });
+  });
 }
 
 function renderMisReservas() {
@@ -331,24 +595,43 @@ function renderMisReservas() {
   const countBadge = document.getElementById('badge-mis-reservas');
   if (!container) return;
 
-  const activas = SGH_CLIENTE_STATE.misReservas.filter(r => r.estado !== 'CANCELADA');
-  if (countBadge) countBadge.textContent = activas.length;
+  const allReservas = SGH_CLIENTE_STATE.misReservas;
+  const activas = allReservas.filter(r => r.estado !== 'CANCELADA');
+  const canceladas = allReservas.filter(r => r.estado === 'CANCELADA');
 
-  if (SGH_CLIENTE_STATE.misReservas.length === 0) {
+  if (countBadge) countBadge.textContent = activas.length;
+  const countAllEl = document.getElementById('count-res-all');
+  const countActEl = document.getElementById('count-res-active');
+  const countCanEl = document.getElementById('count-res-cancelled');
+  if (countAllEl) countAllEl.textContent = allReservas.length;
+  if (countActEl) countActEl.textContent = activas.length;
+  if (countCanEl) countCanEl.textContent = canceladas.length;
+
+  let filteredList = allReservas;
+  if (SGH_CLIENTE_STATE.reservasFilter === 'ACTIVAS') {
+    filteredList = activas;
+  } else if (SGH_CLIENTE_STATE.reservasFilter === 'CANCELADA') {
+    filteredList = canceladas;
+  }
+
+  if (filteredList.length === 0) {
+    const emptyMsg = allReservas.length === 0
+      ? 'Aún no tiene reservas registradas'
+      : 'No hay reservas en esta categoría';
     container.innerHTML = `
       <div style="text-align: center; padding: 4rem 2rem; background: #ffffff; border-radius: var(--radius-lg); border: 1px solid var(--border-light);">
         <i class="ph-thin ph-bookmarks" style="font-size: 3.5rem; color: var(--navy-500); margin-bottom: 1rem; display: block;"></i>
-        <h3 style="font-family: var(--font-serif); font-size: 1.8rem; color: var(--navy-900); margin-bottom: 0.5rem;">Aún no tiene reservas registradas</h3>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">Explore nuestro catálogo de suites de alta gama y realice su primera estancia en 620 SGH.</p>
+        <h3 style="font-family: var(--font-serif); font-size: 1.8rem; color: var(--navy-900); margin-bottom: 0.5rem;">${emptyMsg}</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Explore nuestro catálogo de habitaciones y realice su próxima estancia en 620 SGH.</p>
         <button class="btn-book-suite" style="margin-top: 1.5rem;" onclick="switchClientSection('section-catalogo')">
-          <i class="ph ph-magnifying-glass"></i> Consultar Suites Disponibles
+          <i class="ph ph-magnifying-glass"></i> Consultar Habitaciones Disponibles
         </button>
       </div>
     `;
     return;
   }
 
-  container.innerHTML = SGH_CLIENTE_STATE.misReservas.map(r => `
+  container.innerHTML = filteredList.map(r => `
     <article class="client-reserva-card">
       <div class="reserva-photo-wrap">
         <img src="${r.imagen}" alt="${r.suiteNombre}" class="reserva-photo">
@@ -412,59 +695,158 @@ function renderMisReservas() {
   `).join('');
 }
 
-async function openCancelModal(reservaId) {
-  const reserva = SGH_CLIENTE_STATE.misReservas.find(r => r.id === reservaId);
-  if (!reserva) return;
-
-  const confirmCancel = confirm(
-    `¿Desea solicitar la cancelación de la reserva ${reserva.id} (${reserva.suiteNombre})?\n\n` +
-    `• Fechas: ${reserva.checkIn} a ${reserva.checkOut}\n` +
-    `• Importe a reintegrar: $${reserva.montoTotal.toLocaleString()}\n` +
-    `• Política SGH: Reembolso completo del 100% sin penalización.\n\n` +
-    `Presione ACEPTAR para confirmar la anulación.`
-  );
-
-  if (!confirmCancel) return;
-
-  try {
-    const res = await SGH_DB.request(`/api/reservas/${encodeURIComponent(reservaId)}/cancelar`, {
-      method: 'POST',
-      body: { motivo: 'Cancelación solicitada por el huésped', reembolso: true }
+function initAuxModals() {
+  const voucherModal = document.getElementById('voucher-modal');
+  const closeVoucher = document.getElementById('btn-close-voucher-modal');
+  if (voucherModal && closeVoucher) {
+    closeVoucher.addEventListener('click', () => voucherModal.classList.remove('active'));
+    voucherModal.addEventListener('click', (e) => {
+      if (e.target === voucherModal) voucherModal.classList.remove('active');
     });
-    if (!res.ok) {
-      showClientToast(res.error || 'No se pudo cancelar la reserva.', 'error');
-      return;
-    }
+  }
 
-    await loadClienteData();
-    showClientToast(
-      `La reserva ${reserva.id} ha sido cancelada satisfactoriamente. Se procesó el reembolso de $${reserva.montoTotal.toLocaleString()} a su método de pago.`,
-      'warning'
-    );
-  } catch (err) {
-    showClientToast('Error de conexión al cancelar la reserva.', 'error');
+  const cancelModal = document.getElementById('cancel-modal');
+  const closeCancel = document.getElementById('btn-close-cancel-modal');
+  if (cancelModal && closeCancel) {
+    closeCancel.addEventListener('click', () => cancelModal.classList.remove('active'));
+    cancelModal.addEventListener('click', (e) => {
+      if (e.target === cancelModal) cancelModal.classList.remove('active');
+    });
+  }
+}
+
+function openCancelModal(reservaId) {
+  const reserva = SGH_CLIENTE_STATE.misReservas.find(r => r.id === reservaId);
+  const modal = document.getElementById('cancel-modal');
+  const body = document.getElementById('cancel-modal-body');
+  if (!reserva || !modal || !body) return;
+
+  body.innerHTML = `
+    <p style="font-size: 0.92rem; color: var(--text-secondary);">
+      ¿Desea confirmar la cancelación de la reserva <strong>${reserva.id}</strong> (<strong>${reserva.suiteNombre}</strong>)?
+    </p>
+    <div class="voucher-grid">
+      <div>
+        <div class="voucher-item-label">Fechas</div>
+        <div class="voucher-item-val">${reserva.checkIn} — ${reserva.checkOut}</div>
+      </div>
+      <div>
+        <div class="voucher-item-label">Importe a Reintegrar</div>
+        <div class="voucher-item-val" style="color: var(--status-success);">$${reserva.montoTotal.toLocaleString()} (100%)</div>
+      </div>
+    </div>
+    <div class="modal-form-group">
+      <label class="modal-label" for="cancel-reason-input">Motivo de cancelación (opcional)</label>
+      <input type="text" id="cancel-reason-input" class="modal-input" placeholder="Ej. Cambio de itinerario de viaje">
+    </div>
+    <div class="dialog-actions-row">
+      <button type="button" class="btn-dialog-secondary" onclick="document.getElementById('cancel-modal').classList.remove('active')">
+        Mantener Reserva
+      </button>
+      <button type="button" class="btn-dialog-danger" id="btn-confirm-cancel-action">
+        <i class="ph-bold ph-x-circle"></i>
+        <span>Confirmar Cancelación</span>
+      </button>
+    </div>
+  `;
+
+  modal.classList.add('active');
+
+  const btnConfirm = document.getElementById('btn-confirm-cancel-action');
+  if (btnConfirm) {
+    btnConfirm.addEventListener('click', async () => {
+      const motivoInput = document.getElementById('cancel-reason-input')?.value.trim();
+      const motivo = motivoInput || 'Cancelación solicitada por el huésped';
+      btnConfirm.disabled = true;
+      btnConfirm.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Procesando...';
+
+      try {
+        const res = await SGH_DB.request(`/api/reservas/${encodeURIComponent(reservaId)}/cancelar`, {
+          method: 'POST',
+          body: { motivo, reembolso: true }
+        });
+        if (!res.ok) {
+          showClientToast(res.error || 'No se pudo cancelar la reserva.', 'error');
+          return;
+        }
+
+        modal.classList.remove('active');
+        await loadClienteData();
+        showClientToast(
+          `La reserva ${reserva.id} ha sido cancelada satisfactoriamente. Se procesó el reembolso de $${reserva.montoTotal.toLocaleString()} a su método de pago.`,
+          'warning'
+        );
+      } catch (err) {
+        showClientToast('Error de conexión al cancelar la reserva.', 'error');
+      } finally {
+        btnConfirm.disabled = false;
+      }
+    });
   }
 }
 
 function printVoucher(reservaId) {
   const r = SGH_CLIENTE_STATE.misReservas.find(item => item.id === reservaId);
-  if (!r) return;
-  alert(
-    `========================================\n` +
-    `620 SGH LUXURY RESIDENCES & HOTEL\n` +
-    `COMPROBANTE OFICIAL DE RESERVA\n` +
-    `========================================\n` +
-    `CÓDIGO OFICIAL: ${r.id}\n` +
-    `HUÉSPED TITULAR: ${r.huesped || SGH_CLIENTE_STATE.guestName}\n` +
-    `SUITE ASIGNADA: ${r.suiteNombre} (${r.categoria})\n` +
-    `CHECK-IN: ${r.checkIn} (15:00 hs)\n` +
-    `CHECK-OUT: ${r.checkOut} (12:00 hs)\n` +
-    `ESTADÍA: ${r.noches} noches\n` +
-    `MONTO ABONADO: $${r.montoTotal.toLocaleString()} USD\n` +
-    `ESTADO: ${r.estado}\n` +
-    `ACCESO DIGITAL: Código QR Generado\n` +
-    `========================================`
-  );
+  const modal = document.getElementById('voucher-modal');
+  const body = document.getElementById('voucher-modal-body');
+  if (!r || !modal || !body) return;
+
+  body.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+      <div>
+        <div style="font-size:0.75rem; color:var(--accent-gold); font-weight:700; text-transform:uppercase; letter-spacing:0.08em;">Código Oficial</div>
+        <div style="font-family:var(--font-serif); font-size:1.7rem; font-weight:700; color:var(--navy-900);">${r.id}</div>
+      </div>
+      <span class="badge-reserva-state ${r.estado !== 'CANCELADA' ? 'confirmed' : 'cancelled'}">
+        <i class="ph-bold ${r.estado !== 'CANCELADA' ? 'ph-check-circle' : 'ph-x-circle'}"></i>
+        ${r.estado}
+      </span>
+    </div>
+
+    <div class="voucher-grid">
+      <div>
+        <div class="voucher-item-label">Huésped Titular</div>
+        <div class="voucher-item-val">${r.huesped || SGH_CLIENTE_STATE.guestName}</div>
+      </div>
+      <div>
+        <div class="voucher-item-label">Habitación Asignada</div>
+        <div class="voucher-item-val">${r.suiteNombre} (${r.categoria})</div>
+      </div>
+      <div>
+        <div class="voucher-item-label">Check-in</div>
+        <div class="voucher-item-val">${r.checkIn} · 15:00 hs</div>
+      </div>
+      <div>
+        <div class="voucher-item-label">Check-out</div>
+        <div class="voucher-item-val">${r.checkOut} · 12:00 hs</div>
+      </div>
+      <div>
+        <div class="voucher-item-label">Estadía</div>
+        <div class="voucher-item-val">${r.noches} noche${r.noches > 1 ? 's' : ''} · ${r.huespedes || 2} huésped(es)</div>
+      </div>
+      <div>
+        <div class="voucher-item-label">Importe Total</div>
+        <div class="voucher-item-val">$${r.montoTotal.toLocaleString()} USD</div>
+      </div>
+    </div>
+
+    <div style="font-size:0.8rem; color:var(--text-muted); display:flex; align-items:center; gap:0.45rem;">
+      <i class="ph-fill ph-qr-code" style="font-size:1.2rem; color:var(--navy-900);"></i>
+      <span>Acceso Digital Habilitado · Método: ${r.metodoPago}</span>
+    </div>
+
+    <div class="dialog-actions-row">
+      <button type="button" class="btn-dialog-secondary" onclick="document.getElementById('voucher-modal').classList.remove('active')">
+        Cerrar
+      </button>
+      <button type="button" class="btn-book-suite" onclick="window.print()">
+        <i class="ph-bold ph-printer"></i>
+        <span>Imprimir Voucher</span>
+      </button>
+    </div>
+  `;
+
+  modal.classList.add('active');
 }
 
 function showClientToast(message, type = 'info') {

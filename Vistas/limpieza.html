@@ -46,15 +46,16 @@
       <button class="hk-nav-btn" data-target="section-bitacora" id="nav-btn-bitacora">
         <i class="ph-bold ph-bell-ringing"></i>
         <span>Notificaciones &amp; Bitácora</span>
+        <span class="nav-counter-pill" id="badge-logs-count">0</span>
       </button>
     </nav>
 
     <!-- Perfil Activo & Salida -->
     <div class="hk-top-actions">
       <div class="staff-badge" title="Sesión activa de Personal de Limpieza">
-        <div class="staff-avatar">CV</div>
+        <div class="staff-avatar">--</div>
         <div class="staff-meta">
-          <span class="staff-name">Carmen Vega</span>
+          <span class="staff-name">Cargando...</span>
           <span class="staff-tag">
             <i class="ph-fill ph-check-circle"></i> Turno Activo
           </span>
@@ -82,7 +83,7 @@
       </div>
 
       <h1 class="hero-main-title">
-        Control de habitaciones y <em>excelencia en cada suite</em>.
+        Control de habitaciones y <em>excelencia en cada habitación</em>.
       </h1>
 
       <p class="hero-lead-text">
@@ -142,40 +143,48 @@
     <section class="hk-section active" id="section-habitaciones">
       <div class="section-head-row">
         <div>
-          <h2 class="section-title-serif">Habitaciones &amp; Suites Asignadas</h2>
+          <h2 class="section-title-serif">Habitaciones Asignadas</h2>
           <p class="section-subtitle-muted">
             Gestione el estado de limpieza de cada habitación y notifique su disponibilidad al sistema.
+            <span id="hk-last-sync" style="margin-left:0.5rem; font-size:0.78rem; color:var(--text-dim);"></span>
           </p>
         </div>
 
-        <button type="button" class="btn-hk btn-hk-danger-outline" id="btn-open-defect-global">
-          <i class="ph-bold ph-warning-octagon"></i>
-          <span>Reportar Avería</span>
-        </button>
+        <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+          <button type="button" class="btn-hk btn-hk-primary" id="btn-refresh-hk" title="Actualizar datos desde el servidor">
+            <i class="ph-bold ph-arrows-clockwise"></i>
+            <span>Actualizar</span>
+          </button>
+          <button type="button" class="btn-hk btn-hk-danger-outline" id="btn-open-defect-global">
+            <i class="ph-bold ph-warning-octagon"></i>
+            <span>Reportar Avería</span>
+          </button>
+        </div>
       </div>
 
       <div class="hk-toolbar">
         <div class="hk-filter-chips">
-          <button type="button" class="hk-chip active" data-status="ALL">Todas</button>
-          <button type="button" class="hk-chip" data-status="PENDIENTE">Pendientes</button>
-          <button type="button" class="hk-chip" data-status="EN_LIMPIEZA">En Limpieza</button>
-          <button type="button" class="hk-chip" data-status="NO_MOLESTAR">No Molestar</button>
-          <button type="button" class="hk-chip" data-status="LIMPIA">Limpias</button>
+          <button type="button" class="hk-chip active" data-status="ALL">Todas (<span id="chip-count-all">0</span>)</button>
+          <button type="button" class="hk-chip" data-status="PENDIENTE">Pendientes (<span id="chip-count-pendiente">0</span>)</button>
+          <button type="button" class="hk-chip" data-status="EN_LIMPIEZA">En Limpieza (<span id="chip-count-en_limpieza">0</span>)</button>
+          <button type="button" class="hk-chip" data-status="NO_MOLESTAR">No Molestar (<span id="chip-count-no_molestar">0</span>)</button>
+          <button type="button" class="hk-chip" data-status="LIMPIA">Limpias (<span id="chip-count-limpia">0</span>)</button>
         </div>
 
         <div class="hk-search-cluster">
           <select id="hk-floor-filter" class="hk-select" aria-label="Filtrar por piso">
             <option value="ALL">Todos los pisos</option>
-            <option value="5">Piso 5</option>
-            <option value="4">Piso 4</option>
-            <option value="3">Piso 3</option>
-            <option value="2">Piso 2</option>
-            <option value="1">Piso 1</option>
+          </select>
+
+          <select id="hk-sort-select" class="hk-select" aria-label="Ordenar habitaciones">
+            <option value="PRIORITY">Ordenar: Prioridad</option>
+            <option value="NUMBER">Ordenar: Número</option>
+            <option value="FLOOR">Ordenar: Piso</option>
           </select>
 
           <div class="hk-input-box">
             <i class="ph ph-magnifying-glass"></i>
-            <input type="text" id="hk-search-input" placeholder="Buscar habitación o suite...">
+            <input type="text" id="hk-search-input" placeholder="Buscar habitación, número o categoría...">
           </div>
         </div>
       </div>
@@ -193,6 +202,26 @@
           <p class="section-subtitle-muted">
             Registro en tiempo real de habitaciones notificadas como limpias, avisos de No Molestar y reportes enviados a Mantenimiento.
           </p>
+        </div>
+        <button type="button" class="btn-hk btn-hk-primary" id="btn-refresh-logs" title="Actualizar bitácora">
+          <i class="ph-bold ph-arrows-clockwise"></i>
+          <span>Actualizar</span>
+        </button>
+      </div>
+
+      <div class="hk-toolbar" style="margin-bottom: 1rem;">
+        <div class="hk-search-cluster" style="width:100%; justify-content:space-between;">
+          <select id="hk-log-filter" class="hk-select" aria-label="Filtrar por tipo de evento">
+            <option value="ALL">Todos los eventos</option>
+            <option value="LIMPIA">Habitaciones Limpias</option>
+            <option value="NO_MOLESTAR">No Molestar / Pospuestas</option>
+            <option value="AVERIA">Reportes de Avería</option>
+          </select>
+
+          <div class="hk-input-box">
+            <i class="ph ph-magnifying-glass"></i>
+            <input type="text" id="hk-log-search" placeholder="Buscar en bitácora (habitación, evento, responsable)...">
+          </div>
         </div>
       </div>
 
@@ -226,7 +255,7 @@
       <div class="hk-modal-header">
         <div>
           <div class="hk-modal-sub">Registrar Limpieza &bull; Notificar al Sistema</div>
-          <h3 class="hk-modal-title" id="complete-modal-title">Suite 404</h3>
+          <h3 class="hk-modal-title" id="complete-modal-title">Habitación</h3>
         </div>
         <button type="button" class="hk-modal-close" data-close-modal="modal-complete-cleaning" aria-label="Cerrar">
           <i class="ph ph-x"></i>
@@ -260,7 +289,7 @@
 
         <div class="hk-field">
           <label class="hk-label" for="complete-notes">Observaciones de entrega (opcional)</label>
-          <textarea id="complete-notes" class="hk-control" rows="2" placeholder="Ej: Suite lista para check-in anticipado."></textarea>
+          <textarea id="complete-notes" class="hk-control" rows="2" placeholder="Ej: Habitación lista para check-in anticipado."></textarea>
         </div>
 
         <div class="hk-modal-footer">
@@ -282,7 +311,7 @@
       <div class="hk-modal-header">
         <div>
           <div class="hk-modal-sub">Excepción de Limpieza &bull; Huésped</div>
-          <h3 class="hk-modal-title" id="dnd-modal-title">Suite 501</h3>
+          <h3 class="hk-modal-title" id="dnd-modal-title">Habitación</h3>
         </div>
         <button type="button" class="hk-modal-close" data-close-modal="modal-dnd" aria-label="Cerrar">
           <i class="ph ph-x"></i>
@@ -297,13 +326,13 @@
           <select id="dnd-reason" class="hk-control" required>
             <option value="Cartel 'No Molestar' en puerta">Cartel &ldquo;No Molestar&rdquo; en puerta</option>
             <option value="Huésped solicitó realizar la limpieza más tarde">Huésped solicitó realizar la limpieza más tarde</option>
-            <option value="Reunión o descanso en curso dentro de la suite">Reunión o descanso en curso dentro de la suite</option>
+            <option value="Reunión o descanso en curso dentro de la habitación">Reunión o descanso en curso dentro de la habitación</option>
           </select>
         </div>
 
         <div class="hk-field">
           <label class="hk-label" for="dnd-return-time">Horario sugerido para reintentar</label>
-          <input type="text" id="dnd-return-time" class="hk-control" placeholder="Ej: 16:30 hs" value="16:30 hs">
+          <input type="text" id="dnd-return-time" class="hk-control" placeholder="Ej: 16:30 hs">
         </div>
 
         <div class="hk-modal-footer">
@@ -371,6 +400,6 @@
 
   <!-- Scripts -->
   <script src="../js/db.js?v=2"></script>
-  <script src="../js/limpieza.js?v=2"></script>
+  <script src="../js/limpieza.js?v=3"></script>
 </body>
 </html>

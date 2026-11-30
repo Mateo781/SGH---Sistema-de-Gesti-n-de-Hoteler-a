@@ -40,23 +40,23 @@
     <nav class="client-nav-links">
       <button class="client-nav-btn active" data-target="section-catalogo" id="nav-btn-catalogo">
         <i class="ph-bold ph-bed"></i>
-        <span>Explorar Suites</span>
+        <span>Explorar Habitaciones</span>
       </button>
 
       <button class="client-nav-btn" data-target="section-mis-reservas" id="nav-btn-reservas">
         <i class="ph-bold ph-calendar-check"></i>
         <span>Mis Reservas</span>
-        <span class="nav-badge-pill" id="badge-mis-reservas">1</span>
+        <span class="nav-badge-pill" id="badge-mis-reservas">0</span>
       </button>
     </nav>
 
     <!-- Perfil del Huésped Activo -->
     <div class="guest-top-actions">
-      <div class="guest-profile-chip" title="Sesión activa como Huésped">
-        <div class="guest-avatar">ER</div>
+      <div class="guest-profile-chip" title="Sesión activa">
+        <div class="guest-avatar">--</div>
         <div class="guest-meta">
-          <span class="guest-name">Dra. Elena Rostova</span>
-          <span class="guest-status-tag">
+          <span class="guest-name">Cargando...</span>
+          <span class="guest-status-tag" id="guest-role-tag">
             <i class="ph-fill ph-user-check"></i> Huésped
           </span>
         </div>
@@ -81,7 +81,7 @@
         Su santuario de serenidad y <em>elegancia atemporal</em>.
       </h1>
       <p class="hero-lead-text">
-        Bienvenida a 620 SGH, Dra. Rostova. Seleccione entre nuestras suites privadas con servicio de mayordomo las 24 horas, terrazas panorámicas y privacidad absoluta.
+        Bienvenido/a a 620 SGH. Seleccione entre nuestras suites privadas con servicio de mayordomo las 24 horas, terrazas panorámicas y privacidad absoluta.
       </p>
     </div>
   </section>
@@ -95,7 +95,7 @@
       <label class="field-label" for="search-checkin">Fecha Check-in</label>
       <div class="field-input-box">
         <i class="ph ph-calendar-blank"></i>
-        <input type="date" id="search-checkin" value="2026-11-05">
+        <input type="date" id="search-checkin">
       </div>
     </div>
 
@@ -103,7 +103,7 @@
       <label class="field-label" for="search-checkout">Fecha Check-out</label>
       <div class="field-input-box">
         <i class="ph ph-calendar-check"></i>
-        <input type="date" id="search-checkout" value="2026-11-10">
+        <input type="date" id="search-checkout">
       </div>
     </div>
 
@@ -114,22 +114,16 @@
         <select id="search-guests">
           <option value="1">1 Huésped</option>
           <option value="2" selected>2 Huéspedes</option>
-          <option value="3">3 Huéspedes</option>
-          <option value="4">4+ Huéspedes</option>
         </select>
       </div>
     </div>
 
     <div class="search-field">
-      <label class="field-label" for="search-category">Categoría Suite</label>
+      <label class="field-label" for="search-category">Categoría Habitación</label>
       <div class="field-input-box">
         <i class="ph ph-crown"></i>
         <select id="search-category">
           <option value="ALL">Todas las Categorías</option>
-          <option value="Royal">Royal Master Suite</option>
-          <option value="Executive">Executive Corner</option>
-          <option value="Family">Deluxe Family Suite</option>
-          <option value="Premium">Premium King Room</option>
         </select>
       </div>
     </div>
@@ -152,13 +146,21 @@
     <section class="client-section active" id="section-catalogo">
       <div class="section-head-row">
         <div>
-          <h2 class="section-title-serif">Suites & Residencias Disponibles</h2>
-          <p class="section-subtitle-muted">
+          <h2 class="section-title-serif">Habitaciones Disponibles</h2>
+          <p class="section-subtitle-muted" id="catalog-results-meta">
             Inventario en tiempo real con confirmación inmediata y tarifa garantizada.
           </p>
         </div>
-        <div style="font-size: 0.82rem; color: var(--navy-700); font-weight: 700;">
-          <i class="ph-fill ph-sparkle"></i> Mejor Tarifa Garantizada Directa
+        <div class="catalog-toolbar">
+          <label class="sort-label" for="catalog-sort">
+            <i class="ph-bold ph-arrows-down-up"></i> Ordenar:
+          </label>
+          <select id="catalog-sort" class="catalog-sort-select">
+            <option value="featured">Destacadas</option>
+            <option value="price-asc">Precio: menor a mayor</option>
+            <option value="price-desc">Precio: mayor a menor</option>
+            <option value="capacity-desc">Mayor capacidad</option>
+          </select>
         </div>
       </div>
 
@@ -182,6 +184,19 @@
         <button class="btn-book-suite" onclick="switchClientSection('section-catalogo')">
           <i class="ph-bold ph-plus"></i>
           <span>Nueva Reserva</span>
+        </button>
+      </div>
+
+      <!-- Filtros dinámicos de reservas -->
+      <div class="reservas-filter-bar" id="reservas-filter-bar">
+        <button type="button" class="reserva-filter-pill active" data-filter="ALL">
+          Todas <span class="filter-count" id="count-res-all">0</span>
+        </button>
+        <button type="button" class="reserva-filter-pill" data-filter="ACTIVAS">
+          Confirmadas <span class="filter-count" id="count-res-active">0</span>
+        </button>
+        <button type="button" class="reserva-filter-pill" data-filter="CANCELADA">
+          Canceladas <span class="filter-count" id="count-res-cancelled">0</span>
         </button>
       </div>
 
@@ -250,32 +265,36 @@
             </div>
 
             <div class="payment-methods-strip">
-              <button type="button" class="pay-card-pill active">
+              <button type="button" class="pay-card-pill active" data-method="TARJETA">
                 <i class="ph-bold ph-credit-card"></i> Tarjeta
               </button>
-              <button type="button" class="pay-card-pill">
+              <button type="button" class="pay-card-pill" data-method="RECEPCION">
                 <i class="ph-bold ph-bank"></i> Recepción
               </button>
-              <button type="button" class="pay-card-pill">
+              <button type="button" class="pay-card-pill" data-method="TRANSFERENCIA">
                 <i class="ph-bold ph-currency-dollar"></i> Transferencia
               </button>
             </div>
 
-            <div class="modal-form-group" style="margin-top: 0.85rem;">
-              <label class="modal-label" for="card-number">Número de Tarjeta</label>
-              <input type="text" id="card-number" class="modal-input" value="4532 •••• •••• 4920" required>
+            <div id="payment-card-fields">
+              <div class="modal-form-group" style="margin-top: 0.85rem;">
+                <label class="modal-label" for="card-number">Número de Tarjeta</label>
+                <input type="text" id="card-number" class="modal-input" value="4532 •••• •••• 4920" required>
+              </div>
+
+              <div class="modal-input-grid" style="margin-top: 0.65rem;">
+                <div class="modal-form-group">
+                  <label class="modal-label" for="card-exp">Vencimiento</label>
+                  <input type="text" id="card-exp" class="modal-input" value="09/29" required>
+                </div>
+                <div class="modal-form-group">
+                  <label class="modal-label" for="card-cvv">CVV de Seguridad</label>
+                  <input type="password" id="card-cvv" class="modal-input" value="842" required>
+                </div>
+              </div>
             </div>
 
-            <div class="modal-input-grid" style="margin-top: 0.65rem;">
-              <div class="modal-form-group">
-                <label class="modal-label" for="card-exp">Vencimiento</label>
-                <input type="text" id="card-exp" class="modal-input" value="09/29" required>
-              </div>
-              <div class="modal-form-group">
-                <label class="modal-label" for="card-cvv">CVV de Seguridad</label>
-                <input type="password" id="card-cvv" class="modal-input" value="842" required>
-              </div>
-            </div>
+            <div id="payment-alt-info" class="payment-alt-info" style="display: none;"></div>
           </div>
 
           <button type="submit" class="btn-confirm-payment" id="btn-confirm-payment">
@@ -289,8 +308,8 @@
         <div class="booking-summary-col">
           <div>
             <img src="../img/suite_embajador.jpg" alt="Suite Preview" class="summary-suite-thumb" id="modal-suite-img">
-            <h4 class="summary-suite-title" id="modal-suite-title">Suite Embajador</h4>
-            <div class="summary-suite-cat" id="modal-suite-cat">SUITE 404 · Executive Corner Suite</div>
+            <h4 class="summary-suite-title" id="modal-suite-title">Habitación Embajador</h4>
+            <div class="summary-suite-cat" id="modal-suite-cat">HAB 404 · Habitación Ejecutiva</div>
 
             <div class="price-breakdown-list">
               <div class="breakdown-row">
@@ -331,8 +350,55 @@
     </div>
   </div>
 
+  <!-- ====================================================================== -->
+  <!-- MODAL: VOUCHER / COMPROBANTE OFICIAL DE RESERVA                        -->
+  <!-- ====================================================================== -->
+  <div class="booking-modal-overlay" id="voucher-modal">
+    <div class="booking-modal-card client-dialog-card">
+      <div class="booking-modal-header">
+        <div class="modal-header-brand">
+          <div style="font-size: 1.4rem; color: #fde68a;"><i class="ph-fill ph-file-text"></i></div>
+          <div>
+            <h3 style="font-family: var(--font-serif); font-size: 1.35rem; font-weight: 700; color:#fff;">Comprobante Oficial de Estancia</h3>
+            <span style="font-size: 0.72rem; color: #93c5fd; letter-spacing: 0.08em; text-transform: uppercase;">620 SGH Luxury Residences & Hotel</span>
+          </div>
+        </div>
+        <button type="button" class="modal-close-cross" id="btn-close-voucher-modal" aria-label="Cerrar">
+          <i class="ph ph-x"></i>
+        </button>
+      </div>
+      <div class="client-dialog-body" id="voucher-modal-body">
+        <!-- Renderizado dinámico vía js/cliente.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- MODAL: CONFIRMAR CANCELACIÓN DE RESERVA                                -->
+  <!-- ====================================================================== -->
+  <div class="booking-modal-overlay" id="cancel-modal">
+    <div class="booking-modal-card client-dialog-card">
+      <div class="booking-modal-header" style="background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%);">
+        <div class="modal-header-brand">
+          <div style="font-size: 1.4rem; color: #fecaca;"><i class="ph-fill ph-warning-circle"></i></div>
+          <div>
+            <h3 style="font-family: var(--font-serif); font-size: 1.35rem; font-weight: 700; color:#fff;">Cancelar Reserva</h3>
+            <span style="font-size: 0.72rem; color: #fecaca; letter-spacing: 0.08em; text-transform: uppercase;">Reembolso 100% sin penalización</span>
+          </div>
+        </div>
+        <button type="button" class="modal-close-cross" id="btn-close-cancel-modal" aria-label="Cerrar">
+          <i class="ph ph-x"></i>
+        </button>
+      </div>
+      <div class="client-dialog-body" id="cancel-modal-body">
+        <!-- Renderizado dinámico vía js/cliente.js -->
+      </div>
+    </div>
+  </div>
+
   <!-- Base de datos inicial y script del Portal Cliente -->
   <script src="../js/db.js?v=2"></script>
   <script src="../js/cliente.js?v=5"></script>
 </body>
 </html>
+

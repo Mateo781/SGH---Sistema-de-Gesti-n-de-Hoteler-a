@@ -381,6 +381,11 @@ async function handleGetHabitaciones(req, res) {
   const actor = await requireRole(req, res, ['GERENTE', 'CLIENTE', 'LIMPIEZA', 'MANTENIMIENTO']);
   if (!actor) return;
 
+  const urlObj = new URL(req.url, 'http://localhost');
+  const filterCheckIn = String(urlObj.searchParams.get('checkIn') || '').trim();
+  const filterCheckOut = String(urlObj.searchParams.get('checkOut') || '').trim();
+  const hasDateFilter = Boolean(filterCheckIn && filterCheckOut && filterCheckOut > filterCheckIn);
+
   const [rooms] = await pool.query('SELECT * FROM habitaciones ORDER BY CAST(numero AS UNSIGNED) DESC');
   const [audits] = await pool.query('SELECT * FROM auditorias_suites ORDER BY fecha_auditoria DESC, id DESC');
   const [activeReservas] = await pool.query(
@@ -413,7 +418,14 @@ async function handleGetHabitaciones(req, res) {
   }
 
   const reservaByRoom = new Map();
+  const reservasFechasByRoom = new Map();
   for (const r of activeReservas) {
+    if (!reservasFechasByRoom.has(r.habitacion_id)) reservasFechasByRoom.set(r.habitacion_id, []);
+    reservasFechasByRoom.get(r.habitacion_id).push({
+      checkIn: String(r.check_in).slice(0, 10),
+      checkOut: String(r.check_out).slice(0, 10),
+      estado: r.estado
+    });
     if (!reservaByRoom.has(r.habitacion_id)) {
       reservaByRoom.set(r.habitacion_id, {
         id: r.id,
@@ -440,6 +452,11 @@ async function handleGetHabitaciones(req, res) {
   const habitaciones = rooms.map(r => {
     const latest = latestAuditByRoom.get(r.id);
     const historial = auditsByRoom.get(r.id) || [];
+    const reservasFechas = reservasFechasByRoom.get(r.id) || [];
+    const hasOverlap = hasDateFilter && reservasFechas.some(
+      rf => rf.checkIn < filterCheckOut && rf.checkOut > filterCheckIn
+    );
+    const disponibleEnFechas = r.estado !== 'MANTENIMIENTO' && !hasOverlap;
     const defaultChecklist = {
       higiene: r.limpieza_estado === 'LIMPIA',
       climatizacion: r.estado !== 'MANTENIMIENTO',
@@ -464,6 +481,8 @@ async function handleGetHabitaciones(req, res) {
       badge: r.badge || 'Suite Exclusiva',
       estado: r.estado,
       disponible: r.estado !== 'MANTENIMIENTO',
+      disponibleEnFechas,
+      reservasFechas,
       limpiezaEstado: r.limpieza_estado || 'LIMPIA',
       limpiezaPrioridad: r.limpieza_prioridad || 'NORMAL',
       limpiezaOcupacion: r.limpieza_ocupacion || (r.estado === 'OCUPADA' ? 'Huésped en estadía' : 'Disponible'),
@@ -747,6 +766,26 @@ async function handleCreateReserva(req, res) {
   if (room.estado === 'MANTENIMIENTO') {
     return sendJson(res, 409, { ok: false, error: 'Esta suite se encuentra en mantenimiento técnico.' });
   }
+  if (huespedes > Number(room.capacidad)) {
+    return sendJson(res, 400, {
+      ok: false,
+      error: `La suite seleccionada admite hasta ${room.capacidad} huéspedes.`
+    });
+  }
+
+  const [overlapping] = await pool.query(
+    `SELECT id FROM reservas
+     WHERE habitacion_id = ? AND estado <> 'CANCELADA'
+       AND check_in < ? AND check_out > ?
+     LIMIT 1`,
+    [habitacionId, checkOut, checkIn]
+  );
+  if (overlapping.length > 0) {
+    return sendJson(res, 409, {
+      ok: false,
+      error: 'La suite ya cuenta con una reserva activa para las fechas seleccionadas.'
+    });
+  }
 
   const subtotal = Number(room.precio_noche) * diffDays;
   const serviceFee = Math.round(subtotal * 0.10);
@@ -950,7 +989,7 @@ async function handleCreateIncidencia(req, res) {
     if (rooms.length > 0) {
       habitacionId = rooms[0].id;
       ubicacionCodigo = rooms[0].numero;
-      if (!area) area = `Suite ${rooms[0].numero} - ${rooms[0].nombre}`;
+      if (!area) area = `Habitacion ${rooms[0].numero} - ${rooms[0].nombre}`;
     } else {
       habitacionId = null;
     }
@@ -990,7 +1029,7 @@ async function handleCreateIncidencia(req, res) {
          VALUES (?, ?, ?, ?, ?, ?)`,
         [
           habitacionId,
-          habitacionId ? `Suite ${ubicacionCodigo}` : 'Área Común',
+          habitacionId ? `Habitacion ${ubicacionCodigo}` : 'Área Común',
           `Avería Reportada (${incId})`,
           `[${prioridad}] ${titulo}`,
           actor.id,

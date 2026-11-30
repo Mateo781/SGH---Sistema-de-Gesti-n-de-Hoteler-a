@@ -1,0 +1,119 @@
+<?xml version="1.0" ?>
+<mxfile host="Electron" modified="2026-11-30T12:15:00.000Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="diag_estados_limpieza" name="Diagrama de Estados - Módulo Personal de Limpieza">
+    <mxGraphModel dx="1150" dy="720" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="620" background="#ffffff">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Contenedor Principal -->
+        <mxCell id="box" value="Diagrama de Estados UML — Módulo Personal de Limpieza: Estado de Limpieza de Habitación (620 SGH)" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#f8fafc;strokeColor=#475569;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=14;fontColor=#1e293b;align=left;spacingLeft=20;spacingTop=12;" parent="1" vertex="1">
+          <mxGeometry x="30" y="30" width="1020" height="550" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado Inicial -->
+        <mxCell id="start" value="" style="ellipse;html=1;shape=startState;fillColor=#1e293b;strokeColor=#1e293b;" parent="1" vertex="1">
+          <mxGeometry x="80" y="210" width="32" height="32" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 1: PENDIENTE -->
+        <mxCell id="st_pendiente" value="&lt;b&gt;PENDIENTE (Por Asear)&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / asignarPrioridad(NORMAL | URGENTE)&lt;br&gt;do / mostrarEnHabitacionesAsignadas()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#fef3c7;strokeColor=#d97706;strokeWidth=1.8;fontSize=12;fontColor=#78350f;align=center;" parent="1" vertex="1">
+          <mxGeometry x="180" y="185" width="230" height="82" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 2: EN_LIMPIEZA -->
+        <mxCell id="st_en_limpieza" value="&lt;b&gt;EN_LIMPIEZA&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / registrarHoraInicio()&lt;br&gt;do / ejecutarChecklistHigiene(4/4)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.8;fontSize=12;fontColor=#1e3a8a;align=center;" parent="1" vertex="1">
+          <mxGeometry x="490" y="110" width="220" height="82" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 3: NO_MOLESTAR -->
+        <mxCell id="st_dnd" value="&lt;b&gt;NO_MOLESTAR (Pospuesta)&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / guardarMotivoYHorarioReintento()&lt;br&gt;do / notificarBitacora()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=1.8;fontSize=12;fontColor=#7f1d1d;align=center;" parent="1" vertex="1">
+          <mxGeometry x="490" y="310" width="220" height="82" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 4: LIMPIA -->
+        <mxCell id="st_limpia" value="&lt;b&gt;LIMPIA &amp;amp; Notificada&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / notificarHabitacionLimpia()&lt;br&gt;do / habilitarHabitacionDisponible()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.8;fontSize=12;fontColor=#14532d;align=center;" parent="1" vertex="1">
+          <mxGeometry x="790" y="185" width="220" height="82" as="geometry"/>
+        </mxCell>
+
+        <!-- Nota lateral: Reporte de Avería -->
+        <mxCell id="st_averia" value="&lt;b&gt;Evento transversal: Reportar Avería&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;Crea incidencia en Mantenimiento.&lt;br&gt;Si prioridad = URGENTE → pasa habitación a MANTENIMIENTO." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;fillColor=#fffbeb;strokeColor=#b45309;strokeWidth=1.4;fontSize=11;fontColor=#78350f;align=left;spacingLeft=10;" parent="1" vertex="1">
+          <mxGeometry x="180" y="445" width="330" height="85" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado Final -->
+        <mxCell id="end" value="" style="ellipse;html=1;shape=endState;fillColor=#1e293b;strokeColor=#1e293b;" parent="1" vertex="1">
+          <mxGeometry x="884" y="370" width="32" height="32" as="geometry"/>
+        </mxCell>
+
+        <!-- Transiciones -->
+        <mxCell id="t1" value="checkOut /&#xa;asignación" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="start" target="st_pendiente">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t2" value="iniciarLimpieza()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#2563eb;fontSize=11;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_pendiente" target="st_en_limpieza">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="295" y="150"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t3" value="registrarNoMolestar(motivo)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#dc2626;fontSize=11;fontColor=#991b1b;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_pendiente" target="st_dnd">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="295" y="350"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t4" value="posponerPorHuésped()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#dc2626;fontSize=11;fontColor=#991b1b;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_en_limpieza" target="st_dnd">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="550" y="250"/>
+              <mxPoint x="550" y="250"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t5" value="reanudarLimpieza()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#2563eb;fontSize=11;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_dnd" target="st_en_limpieza">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="650" y="250"/>
+              <mxPoint x="650" y="250"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t6" value="finalizarLimpieza()&#xa;[checklist 4/4 completo]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#16a34a;fontSize=11;fontColor=#14532d;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_en_limpieza" target="st_limpia">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="900" y="150"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t7" value="notificarLimpia() [checklist 4/4]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#16a34a;fontSize=11;fontColor=#14532d;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_dnd" target="st_limpia">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="830" y="350"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t8" value="reabrirLimpieza() / nuevoCheckOut()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#d97706;fontSize=11;fontColor=#78350f;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_limpia" target="st_pendiente">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="900" y="75"/>
+              <mxPoint x="240" y="75"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t9" value="fin de turno" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_limpia" target="end">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

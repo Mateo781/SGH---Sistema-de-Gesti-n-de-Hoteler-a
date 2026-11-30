@@ -1,10 +1,10 @@
-/**
+﻿/**
  * SGH - SISTEMA DE GESTIÓN HOTELERA | 620 SGH LUXURY
  * Dashboard Ejecutivo del Gerente conectado a MySQL (sgh_620)
  *
  * Implementación de Casos de Uso del Diagrama UML de Gerente:
  * 1. Gestionar Reservas (<<include>> Auditar Reservas, <<extend>> Cancelar Reserva Manualmente)
- * 2. Auditar Suites (Checklist, tarifa, dictamen y coordinación con Limpieza/Mantenimiento)
+ * 2. Auditar Habitaciones (Checklist, tarifa, dictamen y coordinación con Limpieza/Mantenimiento)
  * 3. Gestionar Usuarios en Lista/Tabla (<<include>> Asignar Roles, <<extend>> Inhabilitar Usuario)
  * 4. Consultar / Generar Reporte (<<include>> Enviar Reporte, <<include>> Consultar Historial de Reportes)
  * 5. Soporte Responsive para Dispositivos Móviles y Escritorio
@@ -180,8 +180,8 @@ function switchTab(tabId) {
       pageTitle.textContent = 'Auditoría & Control de Reservas';
       break;
     case 'tab-suites':
-      crumb.textContent = 'Auditar Suites';
-      pageTitle.textContent = 'Auditoría Integral de Suites & Calidad';
+      crumb.textContent = 'Auditar Habitaciones';
+      pageTitle.textContent = 'Auditoría Integral de Habitaciones & Calidad';
       break;
     case 'tab-usuarios':
       crumb.textContent = 'Gestionar Usuarios';
@@ -240,7 +240,7 @@ function updateBadgesAndCounters() {
   setText('topbar-ingreso-mes', `$${ingresoTotal.toLocaleString()}`);
 
   setText('stat-ocupacion-pct', `${occupancyPct}%`);
-  setText('stat-ocupacion-ratio', `${occupiedSuites} / ${totalSuites} Suites`);
+  setText('stat-ocupacion-ratio', `${occupiedSuites} / ${totalSuites} Habitaciones`);
   const occBar = document.getElementById('stat-ocupacion-bar');
   if (occBar) occBar.style.width = `${occupancyPct}%`;
 
@@ -561,7 +561,7 @@ function openAuditModal(reservaId) {
         <p style="font-size:0.86rem; color:var(--navy-900);"><strong>Nombre:</strong> ${reserva.huesped}</p>
         <p style="font-size:0.86rem; color:var(--text-secondary);"><strong>Email:</strong> ${reserva.email}</p>
         <p style="font-size:0.86rem; color:var(--text-secondary);"><strong>Teléfono:</strong> ${reserva.telefono}</p>
-        <p style="font-size:0.86rem; color:var(--text-secondary); margin-top:0.4rem;"><strong>Suite Reservada:</strong> ${reserva.habitacion}</p>
+        <p style="font-size:0.86rem; color:var(--text-secondary); margin-top:0.4rem;"><strong>Habitación Reservada:</strong> ${reserva.habitacion}</p>
         <p style="font-size:0.86rem; color:var(--text-secondary);"><strong>Categoría:</strong> ${reserva.categoria}</p>
       </div>
 
@@ -1229,7 +1229,7 @@ function openSuiteAuditModal(suiteId) {
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; flex-wrap:wrap;">
           <div>
             <h4 style="font-family:var(--font-serif); font-size:1.35rem; color:var(--navy-900); line-height:1.15;">
-              Suite ${suite.numero} · ${suite.nombre}
+              Habitación ${suite.numero} · ${suite.nombre}
             </h4>
             <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Vista: ${suite.vista}</p>
           </div>
@@ -1260,7 +1260,7 @@ function openSuiteAuditModal(suiteId) {
             Puntaje de Inspección en Curso
           </div>
           <div style="font-size:0.84rem; color:#e2e8f0;">
-            Marque los criterios verificados presencialmente en la suite
+            Marque los criterios verificados presencialmente en la habitación
           </div>
         </div>
         <div style="text-align:right;">
@@ -1303,7 +1303,7 @@ function openSuiteAuditModal(suiteId) {
       </div>
 
       <div class="form-group">
-        <label class="form-label">Dictamen Gerencial de la Suite *</label>
+        <label class="form-label">Dictamen Gerencial de la Habitación *</label>
         <div class="audit-verdict-grid">
           <label class="verdict-option">
             <input type="radio" name="suite-verdict" value="APROBADA" ${suite.audit.estado === 'APROBADA' || suite.audit.estado === 'PENDIENTE' ? 'checked' : ''}>
@@ -1351,7 +1351,7 @@ function openSuiteAuditModal(suiteId) {
 
     <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-light);">
       <h4 style="font-family:var(--font-serif); font-size:1.1rem; color:var(--navy-900); margin-bottom:0.5rem;">
-        Historial de Auditorías de la Suite
+        Historial de Auditorías de la Habitación
       </h4>
       <div class="audit-timeline">
         ${(suite.audit.historial || []).map(h => `
@@ -1434,7 +1434,7 @@ async function submitSuiteAudit(e, suiteId) {
   ].filter(Boolean).join(' y ');
 
   showToast(
-    `Suite ${suite.numero} auditada (${verdict} · ${res.puntaje}%).${extraMsg ? ' ' + extraMsg + '.' : ''}`,
+    `Habitación ${suite.numero} auditada (${verdict} · ${res.puntaje}%).${extraMsg ? ' ' + extraMsg + '.' : ''}`,
     verdict === 'BLOQUEADA' ? 'danger' : 'navy'
   );
 }

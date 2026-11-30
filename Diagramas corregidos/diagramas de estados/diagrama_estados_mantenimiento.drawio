@@ -1,0 +1,120 @@
+<?xml version="1.0" ?>
+<mxfile host="Electron" modified="2026-11-30T12:15:00.000Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="diag_estados_mantenimiento" name="Diagrama de Estados - Módulo Encargado de Mantenimiento">
+    <mxGraphModel dx="1150" dy="720" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="620" background="#ffffff">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Contenedor Principal -->
+        <mxCell id="box" value="Diagrama de Estados UML — Módulo Encargado de Mantenimiento: Ciclo de Vida de Incidencia (620 SGH)" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#f8fafc;strokeColor=#475569;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=14;fontColor=#1e293b;align=left;spacingLeft=20;spacingTop=12;" parent="1" vertex="1">
+          <mxGeometry x="30" y="30" width="1020" height="550" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado Inicial -->
+        <mxCell id="start" value="" style="ellipse;html=1;shape=startState;fillColor=#1e293b;strokeColor=#1e293b;" parent="1" vertex="1">
+          <mxGeometry x="80" y="210" width="32" height="32" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 1: PENDIENTE -->
+        <mxCell id="st_pendiente" value="&lt;b&gt;PENDIENTE (Reportada)&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / evaluarPrioridad(URGENTE..BAJA)&lt;br&gt;do / listarEnBandejaIncidencias()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#fef3c7;strokeColor=#d97706;strokeWidth=1.8;fontSize=12;fontColor=#78350f;align=center;" parent="1" vertex="1">
+          <mxGeometry x="190" y="185" width="230" height="82" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 2: EN_PROGRESO -->
+        <mxCell id="st_progreso" value="&lt;b&gt;EN_PROGRESO (En Atención)&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / asignarTecnicoYRepuestos()&lt;br&gt;do / ejecutarReparacion()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.8;fontSize=12;fontColor=#1e3a8a;align=center;" parent="1" vertex="1">
+          <mxGeometry x="500" y="185" width="220" height="82" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 3: POSPUESTA -->
+        <mxCell id="st_pospuesta" value="&lt;b&gt;POSPUESTA&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / registrarMotivoPostergacion()&lt;br&gt;do / aguardarRepuestoOHabilitacion()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=1.8;fontSize=12;fontColor=#9a3412;align=center;" parent="1" vertex="1">
+          <mxGeometry x="350" y="365" width="230" height="82" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 4: RESUELTA -->
+        <mxCell id="st_resuelta" value="&lt;b&gt;RESUELTA (Reparada)&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / emitirInformeTecnico()&lt;br&gt;do / notificarHabitacionOperativa()&lt;br&gt;exit / archivarEnHistorial()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.8;fontSize=12;fontColor=#14532d;align=center;" parent="1" vertex="1">
+          <mxGeometry x="790" y="180" width="220" height="92" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 5: CANCELADA -->
+        <mxCell id="st_cancelada" value="&lt;b&gt;CANCELADA&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / registrarMotivoCancelacion()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=1.8;fontSize=12;fontColor=#7f1d1d;align=center;" parent="1" vertex="1">
+          <mxGeometry x="690" y="370" width="200" height="72" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado Final -->
+        <mxCell id="end" value="" style="ellipse;html=1;shape=endState;fillColor=#1e293b;strokeColor=#1e293b;" parent="1" vertex="1">
+          <mxGeometry x="884" y="495" width="32" height="32" as="geometry"/>
+        </mxCell>
+
+        <!-- Transiciones -->
+        <mxCell id="t1" value="reportarAveria()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="start" target="st_pendiente">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t2" value="iniciarAtencion()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#2563eb;fontSize=11;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_pendiente" target="st_progreso">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t3" value="posponerReparacion(motivo)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#ea580c;fontSize=11;fontColor=#9a3412;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_pendiente" target="st_pospuesta">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="305" y="406"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t4" value="posponer(motivo)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#ea580c;fontSize=11;fontColor=#9a3412;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_progreso" target="st_pospuesta">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="530" y="315"/>
+              <mxPoint x="465" y="315"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t5" value="reanudarReparacion()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#2563eb;fontSize=11;fontColor=#1e3a8a;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_pospuesta" target="st_progreso">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="340"/>
+              <mxPoint x="610" y="340"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t6" value="finalizarReparacion()&#xa;[informe técnico completo]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#16a34a;fontSize=11;fontColor=#14532d;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_progreso" target="st_resuelta">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t7" value="cancelar(motivo)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#dc2626;fontSize=11;fontColor=#991b1b;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_pospuesta" target="st_cancelada">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t8" value="cancelar(motivo)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#dc2626;fontSize=11;fontColor=#991b1b;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_progreso" target="st_cancelada">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="660" y="320"/>
+              <mxPoint x="790" y="320"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;" parent="1" edge="1" source="st_resuelta" target="end">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="900" y="320"/>
+              <mxPoint x="900" y="320"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;" parent="1" edge="1" source="st_cancelada" target="end">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="790" y="511"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

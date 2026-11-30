@@ -11,7 +11,10 @@ const SGH_HK_STATE = {
   staffName: '',
   statusFilter: 'ALL',
   floorFilter: 'ALL',
+  sortBy: 'PRIORITY',
   searchQuery: '',
+  logFilter: 'ALL',
+  logSearch: '',
   rooms: [],
   logs: []
 };
@@ -48,7 +51,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadHkState();
 });
 
-async function loadHkState() {
+async function loadHkState(showFeedback = false) {
   try {
     const [habRes, logRes] = await Promise.all([
       SGH_DB.request('/api/habitaciones'),
@@ -62,11 +65,15 @@ async function loadHkState() {
         piso: h.piso,
         nombre: h.nombre,
         categoria: h.categoria,
+        roomEstado: h.estado || 'DISPONIBLE',
         ocupacion: h.limpiezaOcupacion || (h.estado === 'OCUPADA' ? 'Huésped en estadía' : 'Disponible'),
         prioridad: h.limpiezaPrioridad || 'NORMAL',
         estado: h.limpiezaEstado || 'LIMPIA',
-        nota: h.limpiezaNota || 'Sin observaciones.'
+        nota: h.limpiezaNota || 'Sin observaciones.',
+        activeReserva: h.activeReserva || null,
+        openIncidents: Array.isArray(h.openIncidents) ? h.openIncidents : []
       }));
+      populateFloorFilter();
     }
 
     if (logRes.ok) {
@@ -76,9 +83,40 @@ async function loadHkState() {
     renderRooms();
     renderLogs();
     updateHkKPIs();
+    updateLastSyncTime();
+
+    if (showFeedback) {
+      showHkToast('Panel de limpieza actualizado con los últimos datos.', 'info');
+    }
   } catch (err) {
     showHkToast('Error al cargar habitaciones y bitácora desde MySQL.', 'error');
   }
+}
+
+function populateFloorFilter() {
+  const floorSelect = document.getElementById('hk-floor-filter');
+  if (!floorSelect) return;
+
+  const previous = floorSelect.value || SGH_HK_STATE.floorFilter || 'ALL';
+  const floors = [...new Set(SGH_HK_STATE.rooms.map(r => Number(r.piso)).filter(n => !Number.isNaN(n)))].sort((a, b) => b - a);
+
+  floorSelect.innerHTML = `<option value="ALL">Todos los pisos</option>` +
+    floors.map(f => `<option value="${f}">Piso ${f}</option>`).join('');
+
+  if (previous !== 'ALL' && floors.includes(Number(previous))) {
+    floorSelect.value = previous;
+    SGH_HK_STATE.floorFilter = previous;
+  } else {
+    floorSelect.value = 'ALL';
+    SGH_HK_STATE.floorFilter = 'ALL';
+  }
+}
+
+function updateLastSyncTime() {
+  const syncEl = document.getElementById('hk-last-sync');
+  if (!syncEl) return;
+  const now = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  syncEl.textContent = `· Sincronizado ${now}`;
 }
 
 function formatShortTime() {
@@ -113,6 +151,14 @@ function initHkFilters() {
     });
   }
 
+  const sortSelect = document.getElementById('hk-sort-select');
+  if (sortSelect) {
+    sortSelect.addEventListener('change', () => {
+      SGH_HK_STATE.sortBy = sortSelect.value;
+      renderRooms();
+    });
+  }
+
   const searchInput = document.getElementById('hk-search-input');
   if (searchInput) {
     searchInput.addEventListener('input', () => {
@@ -120,22 +166,72 @@ function initHkFilters() {
       renderRooms();
     });
   }
+
+  const btnRefreshHk = document.getElementById('btn-refresh-hk');
+  if (btnRefreshHk) {
+    btnRefreshHk.addEventListener('click', () => loadHkState(true));
+  }
+
+  const btnRefreshLogs = document.getElementById('btn-refresh-logs');
+  if (btnRefreshLogs) {
+    btnRefreshLogs.addEventListener('click', () => loadHkState(true));
+  }
+
+  const logFilter = document.getElementById('hk-log-filter');
+  if (logFilter) {
+    logFilter.addEventListener('change', () => {
+      SGH_HK_STATE.logFilter = logFilter.value;
+      renderLogs();
+    });
+  }
+
+  const logSearch = document.getElementById('hk-log-search');
+  if (logSearch) {
+    logSearch.addEventListener('input', () => {
+      SGH_HK_STATE.logSearch = logSearch.value.trim().toLowerCase();
+      renderLogs();
+    });
+  }
+}
+
+function getSortedRooms(rooms) {
+  const statusWeight = { PENDIENTE: 1, EN_LIMPIEZA: 2, NO_MOLESTAR: 3, LIMPIA: 4 };
+  return [...rooms].sort((a, b) => {
+    if (SGH_HK_STATE.sortBy === 'NUMBER') {
+      return String(a.numero).localeCompare(String(b.numero), 'es', { numeric: true });
+    }
+    if (SGH_HK_STATE.sortBy === 'FLOOR') {
+      if (Number(b.piso) !== Number(a.piso)) return Number(b.piso) - Number(a.piso);
+      return String(a.numero).localeCompare(String(b.numero), 'es', { numeric: true });
+    }
+    // PRIORITY: URGENTE primero, luego estado pendiente/en_limpieza, luego número
+    const prioA = a.prioridad === 'URGENTE' ? 0 : 1;
+    const prioB = b.prioridad === 'URGENTE' ? 0 : 1;
+    if (prioA !== prioB) return prioA - prioB;
+
+    const stA = statusWeight[a.estado] || 99;
+    const stB = statusWeight[b.estado] || 99;
+    if (stA !== stB) return stA - stB;
+
+    return String(a.numero).localeCompare(String(b.numero), 'es', { numeric: true });
+  });
 }
 
 function renderRooms() {
   const grid = document.getElementById('hk-rooms-grid');
   if (!grid) return;
 
-  const filtered = SGH_HK_STATE.rooms.filter(r => {
+  const filtered = getSortedRooms(SGH_HK_STATE.rooms.filter(r => {
     const matchStatus = SGH_HK_STATE.statusFilter === 'ALL' || r.estado === SGH_HK_STATE.statusFilter;
     const matchFloor = SGH_HK_STATE.floorFilter === 'ALL' || String(r.piso) === SGH_HK_STATE.floorFilter;
     const matchSearch =
       !SGH_HK_STATE.searchQuery ||
       r.numero.toLowerCase().includes(SGH_HK_STATE.searchQuery) ||
       r.nombre.toLowerCase().includes(SGH_HK_STATE.searchQuery) ||
-      r.categoria.toLowerCase().includes(SGH_HK_STATE.searchQuery);
+      r.categoria.toLowerCase().includes(SGH_HK_STATE.searchQuery) ||
+      (r.ocupacion && r.ocupacion.toLowerCase().includes(SGH_HK_STATE.searchQuery));
     return matchStatus && matchFloor && matchSearch;
-  });
+  }));
 
   if (filtered.length === 0) {
     grid.innerHTML = `
@@ -157,6 +253,7 @@ function renderRooms() {
     };
     const st = statusMap[room.estado] || statusMap.PENDIENTE;
     const noteClass = room.estado === 'NO_MOLESTAR' ? 'dnd' : room.estado === 'LIMPIA' ? 'clean' : '';
+    const openCount = room.openIncidents ? room.openIncidents.length : 0;
 
     return `
       <article class="room-card status-${room.estado.toLowerCase()}">
@@ -177,6 +274,8 @@ function renderRooms() {
             <span class="room-meta-tag"><i class="ph ph-tag"></i> ${room.categoria}</span>
             <span class="room-meta-tag"><i class="ph ph-key"></i> ${room.ocupacion}</span>
             ${room.prioridad === 'URGENTE' ? `<span class="room-meta-tag urgent"><i class="ph-bold ph-fire"></i> Urgente</span>` : ''}
+            ${room.roomEstado === 'MANTENIMIENTO' ? `<span class="room-meta-tag urgent"><i class="ph-bold ph-wrench"></i> En Mantenimiento</span>` : ''}
+            ${openCount > 0 ? `<span class="room-meta-tag urgent" title="${room.openIncidents.map(i => i.titulo).join(', ')}"><i class="ph-bold ph-warning-octagon"></i> ${openCount} Avería${openCount > 1 ? 's' : ''}</span>` : ''}
           </div>
         </div>
 
@@ -240,18 +339,42 @@ function renderLogs() {
   const tbody = document.getElementById('hk-log-tbody');
   if (!tbody) return;
 
-  if (SGH_HK_STATE.logs.length === 0) {
+  const badgeLogs = document.getElementById('badge-logs-count');
+  if (badgeLogs) badgeLogs.textContent = SGH_HK_STATE.logs.length;
+
+  const filtered = SGH_HK_STATE.logs.filter(log => {
+    const eventoUpper = (log.evento || '').toUpperCase();
+    let matchType = true;
+    if (SGH_HK_STATE.logFilter === 'LIMPIA') {
+      matchType = eventoUpper.includes('LIMPIA');
+    } else if (SGH_HK_STATE.logFilter === 'NO_MOLESTAR') {
+      matchType = eventoUpper.includes('MOLESTAR') || eventoUpper.includes('POSPUESTA');
+    } else if (SGH_HK_STATE.logFilter === 'AVERIA') {
+      matchType = eventoUpper.includes('AVER') || eventoUpper.includes('INCIDENCIA') || eventoUpper.includes('MANTENIMIENTO');
+    }
+
+    const q = SGH_HK_STATE.logSearch;
+    const matchSearch = !q ||
+      (log.habitacion || '').toLowerCase().includes(q) ||
+      (log.evento || '').toLowerCase().includes(q) ||
+      (log.detalle || '').toLowerCase().includes(q) ||
+      (log.responsable || '').toLowerCase().includes(q);
+
+    return matchType && matchSearch;
+  });
+
+  if (filtered.length === 0) {
     tbody.innerHTML = `
       <tr>
         <td colspan="5" style="text-align:center; padding: 2rem; color: var(--text-muted);">
-          Aún no hay notificaciones registradas en el turno.
+          ${SGH_HK_STATE.logs.length === 0 ? 'Aún no hay notificaciones registradas en el turno.' : 'No hay registros en bitácora que coincidan con los filtros.'}
         </td>
       </tr>
     `;
     return;
   }
 
-  tbody.innerHTML = SGH_HK_STATE.logs.map(log => `
+  tbody.innerHTML = filtered.map(log => `
     <tr>
       <td><strong>${log.hora}</strong></td>
       <td><span style="font-weight:700; color:var(--navy-900);">${log.habitacion}</span></td>
@@ -263,6 +386,7 @@ function renderLogs() {
 }
 
 function updateHkKPIs() {
+  const total = SGH_HK_STATE.rooms.length;
   const pend = SGH_HK_STATE.rooms.filter(r => r.estado === 'PENDIENTE').length;
   const prog = SGH_HK_STATE.rooms.filter(r => r.estado === 'EN_LIMPIEZA').length;
   const clean = SGH_HK_STATE.rooms.filter(r => r.estado === 'LIMPIA').length;
@@ -278,6 +402,12 @@ function updateHkKPIs() {
   setText('kpi-clean-rooms', clean);
   setText('kpi-dnd-rooms', dnd);
   setText('badge-pending-rooms', pend + prog);
+
+  setText('chip-count-all', total);
+  setText('chip-count-pendiente', pend);
+  setText('chip-count-en_limpieza', prog);
+  setText('chip-count-no_molestar', dnd);
+  setText('chip-count-limpia', clean);
 }
 
 async function startCleaning(roomId) {
@@ -298,7 +428,7 @@ async function startCleaning(roomId) {
   }
 
   await loadHkState();
-  showHkToast(`Limpieza iniciada en Suite ${room.numero}.`, 'info');
+  showHkToast(`Limpieza iniciada en Habitacion ${room.numero}.`, 'info');
 }
 
 async function reopenCleaning(roomId) {
@@ -318,7 +448,7 @@ async function reopenCleaning(roomId) {
   }
 
   await loadHkState();
-  showHkToast(`Suite ${room.numero} marcada nuevamente como pendiente.`, 'info');
+  showHkToast(`Habitacion ${room.numero} marcada nuevamente como pendiente.`, 'info');
 }
 
 function initHkModals() {
@@ -374,7 +504,7 @@ function initHkModals() {
 
       document.getElementById('modal-complete-cleaning').classList.remove('active');
       await loadHkState();
-      showHkToast(`Suite ${room.numero} notificada como LIMPIA al sistema.`, 'success');
+      showHkToast(`Habitacion ${room.numero} notificada como LIMPIA al sistema.`, 'success');
     });
   }
 
@@ -406,7 +536,7 @@ function initHkModals() {
 
       document.getElementById('modal-dnd').classList.remove('active');
       await loadHkState();
-      showHkToast(`Suite ${room.numero} registrada como No Molestar / Pospuesta.`, 'warning');
+      showHkToast(`Habitacion ${room.numero} registrada como No Molestar / Pospuesta.`, 'warning');
     });
   }
 
@@ -425,7 +555,7 @@ function initHkModals() {
       const desc = document.getElementById('defect-desc').value.trim();
 
       const room = SGH_HK_STATE.rooms.find(r => r.id === roomId);
-      const roomLabel = room ? `Suite ${room.numero} - ${room.nombre}` : 'Área Común';
+      const roomLabel = room ? `Habitacion ${room.numero} - ${room.nombre}` : 'Área Común';
       const roomNum = room ? room.numero : 'GRAL';
 
       const res = await SGH_DB.request('/api/incidencias', {
@@ -465,7 +595,7 @@ function openCompleteModal(roomId) {
   if (!room) return;
 
   document.getElementById('complete-room-id').value = room.id;
-  document.getElementById('complete-modal-title').textContent = `Suite ${room.numero} — ${room.nombre}`;
+  document.getElementById('complete-modal-title').textContent = `Habitacion ${room.numero} — ${room.nombre}`;
   document.getElementById('complete-notes').value = '';
   document.querySelectorAll('.hk-check-item').forEach(cb => { cb.checked = true; });
   updateChecklistProgress();
@@ -478,7 +608,14 @@ function openDndModal(roomId) {
   if (!room) return;
 
   document.getElementById('dnd-room-id').value = room.id;
-  document.getElementById('dnd-modal-title').textContent = `Suite ${room.numero} — ${room.nombre}`;
+  document.getElementById('dnd-modal-title').textContent = `Habitacion ${room.numero} — ${room.nombre}`;
+
+  const returnInput = document.getElementById('dnd-return-time');
+  if (returnInput) {
+    const suggested = new Date(Date.now() + 2 * 60 * 60 * 1000);
+    returnInput.value = `${suggested.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} hs`;
+  }
+
   document.getElementById('modal-dnd').classList.add('active');
 }
 
@@ -487,7 +624,7 @@ function openDefectModal(preselectedRoomId) {
   if (select) {
     select.innerHTML =
       SGH_HK_STATE.rooms
-        .map(r => `<option value="${r.id}">Suite ${r.numero} — ${r.nombre}</option>`)
+        .map(r => `<option value="${r.id}">Habitacion ${r.numero} — ${r.nombre}</option>`)
         .join('') +
       `<option value="AREA_COMUN">Áreas Comunes / Pasillos</option>`;
     if (preselectedRoomId) {

@@ -52,10 +52,10 @@
 
     <!-- Perfil del Supervisor de Guardia & Salida -->
     <div class="maint-top-actions">
-      <div class="supervisor-badge" title="Sesión activa como Encargado de Mantenimiento">
-        <div class="supervisor-avatar">DS</div>
+      <div class="supervisor-badge" title="Sesión activa">
+        <div class="supervisor-avatar">--</div>
         <div class="supervisor-meta">
-          <span class="supervisor-name">Ing. Darío Silva</span>
+          <span class="supervisor-name">Cargando...</span>
           <span class="supervisor-tag">
             <i class="ph-fill ph-check-circle"></i> Guardia Activa 24/7
           </span>
@@ -87,13 +87,13 @@
         Panel de ingeniería para el Encargado de Mantenimiento. Diagnostique y atienda incidencias notificadas por Limpieza y Huéspedes, formalice informes técnicos con control de repuestos y habilite suites para el servicio 5 estrellas de 620 SGH.
       </p>
 
-      <!-- Cuadrícula de Métricas Operativas (KPIs Vivos) -->
+      <!-- KPIs de Mantenimiento -->
       <div class="maint-kpi-grid">
         
         <div class="maint-kpi-card">
           <div class="kpi-left">
             <span class="kpi-label">Averías Pendientes</span>
-            <span class="kpi-val" id="kpi-pend-count">4</span>
+            <span class="kpi-val" id="kpi-pend-count">0</span>
           </div>
           <div class="kpi-icon-bubble urgent">
             <i class="ph-bold ph-warning"></i>
@@ -103,7 +103,7 @@
         <div class="maint-kpi-card">
           <div class="kpi-left">
             <span class="kpi-label">En Reparación Activa</span>
-            <span class="kpi-val" id="kpi-prog-count">2</span>
+            <span class="kpi-val" id="kpi-prog-count">0</span>
           </div>
           <div class="kpi-icon-bubble in-progress">
             <i class="ph-bold ph-wrench"></i>
@@ -113,7 +113,7 @@
         <div class="maint-kpi-card">
           <div class="kpi-left">
             <span class="kpi-label">Informes Resueltos</span>
-            <span class="kpi-val" id="kpi-res-count">3</span>
+            <span class="kpi-val" id="kpi-res-count">0</span>
           </div>
           <div class="kpi-icon-bubble success">
             <i class="ph-bold ph-check-circle"></i>
@@ -123,7 +123,7 @@
         <div class="maint-kpi-card">
           <div class="kpi-left">
             <span class="kpi-label">Tiempo Medio Respuesta</span>
-            <span class="kpi-val">18 min</span>
+            <span class="kpi-val" id="kpi-avg-time">—</span>
           </div>
           <div class="kpi-icon-bubble info">
             <i class="ph-bold ph-timer"></i>
@@ -173,6 +173,13 @@
             </select>
           </div>
 
+          <div style="display: flex; align-items: center; gap: 0.4rem;">
+            <label for="filter-search" style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">
+              Buscar:
+            </label>
+            <input type="text" id="filter-search" class="select-filter-box" placeholder="Habitación, título o ID..." oninput="renderIncidencias()" style="min-width:180px;">
+          </div>
+
           <button type="button" class="btn-new-incident" id="btn-open-new-incident">
             <i class="ph-bold ph-plus-circle"></i>
             <span>Registrar Nueva Avería</span>
@@ -220,7 +227,7 @@
           <thead>
             <tr>
               <th>ID Orden</th>
-              <th>Suite / Área</th>
+              <th>Habitación / Área</th>
               <th>Trabajo Realizado & Diagnóstico</th>
               <th>Técnico Responsable</th>
               <th>Fecha Cierre</th>
@@ -389,7 +396,13 @@
           <div class="maint-form-grid">
             <div class="maint-field">
               <label class="maint-label" for="new-inc-room">Habitación o Área <span style="color:var(--status-urgent);">*</span></label>
-              <input type="text" id="new-inc-room" class="maint-input" placeholder="Ej: Suite 305 o Spa Planta Baja" required>
+              <select id="new-inc-room-select" class="maint-select">
+                <option value="">— Seleccionar habitación —</option>
+                <option value="AREA_COMUN">Área Común / Infraestructura</option>
+                <!-- Opciones dinámicas inyectadas por mantenimiento.js -->
+              </select>
+              <input type="text" id="new-inc-room" class="maint-input" placeholder="O ingrese área libre: Spa, Pasillo 3, Lobby..." style="margin-top:0.5rem;">
+              <span style="font-size:0.72rem;color:var(--text-muted);">Seleccione habitación del listado o escriba el área manualmente.</span>
             </div>
 
             <div class="maint-field">
@@ -434,8 +447,35 @@
     </div>
   </div>
 
+  <!-- ====================================================================== -->
+  <!-- MODAL: POSPONER / CANCELAR REPARACIÓN (<<extend>>)                     -->
+  <!-- ====================================================================== -->
+  <div class="maint-modal-overlay" id="postpone-modal">
+    <div class="maint-modal-card" style="max-width:520px;">
+      <div class="maint-modal-header" style="background: linear-gradient(135deg, #92400e 0%, #b45309 100%);">
+        <div class="modal-header-meta">
+          <div style="width:40px; height:40px; border-radius:8px; background:rgba(254,243,199,0.15); color:#fde68a; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
+            <i class="ph-bold ph-clock-counter-clockwise"></i>
+          </div>
+          <div>
+            <div style="font-size:0.72rem; color:#94a3b8; text-transform:uppercase; letter-spacing:0.1em; font-weight:700;">
+              Extensión de Caso de Uso
+            </div>
+            <h3 class="modal-header-title">Posponer Orden de Reparación</h3>
+          </div>
+        </div>
+        <button type="button" id="btn-close-postpone-modal" style="background:transparent; border:none; color:#cbd5e1; font-size:1.5rem; cursor:pointer;" aria-label="Cerrar">
+          <i class="ph ph-x"></i>
+        </button>
+      </div>
+      <div class="maint-modal-body" id="postpone-modal-body">
+        <!-- Inyectado dinámicamente por mantenimiento.js -->
+      </div>
+    </div>
+  </div>
+
   <!-- Base de datos inicial y scripts del Módulo de Mantenimiento -->
   <script src="../js/db.js?v=2"></script>
-  <script src="../js/mantenimiento.js?v=5"></script>
+  <script src="../js/mantenimiento.js?v=6"></script>
 </body>
 </html>

@@ -1,0 +1,98 @@
+<?xml version="1.0" ?>
+<mxfile host="Electron" modified="2026-11-30T12:15:00.000Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="diag_estados_cliente" name="Diagrama de Estados - Módulo Cliente (Reserva)">
+    <mxGraphModel dx="1150" dy="720" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="620" background="#ffffff">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Contenedor Principal -->
+        <mxCell id="box" value="Diagrama de Estados UML — Módulo Cliente: Ciclo de Vida de la Reserva (620 SGH)" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#f8fafc;strokeColor=#475569;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=14;fontColor=#1e293b;align=left;spacingLeft=20;spacingTop=12;" parent="1" vertex="1">
+          <mxGeometry x="30" y="30" width="1020" height="550" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado Inicial -->
+        <mxCell id="start" value="" style="ellipse;html=1;shape=startState;fillColor=#1e293b;strokeColor=#1e293b;" parent="1" vertex="1">
+          <mxGeometry x="80" y="215" width="32" height="32" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 1: Consultando Disponibilidad -->
+        <mxCell id="st_consulta" value="&lt;b&gt;Consultando Disponibilidad&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;do / filtrarPorFechasYCapacidad()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.8;fontSize=12;fontColor=#1e3a8a;align=center;" parent="1" vertex="1">
+          <mxGeometry x="170" y="191" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 2: Pendiente de Pago -->
+        <mxCell id="st_pago" value="&lt;b&gt;Pendiente de Pago&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / calcularTotalEstadia()&lt;br&gt;do / validarMetodoPago()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#fef3c7;strokeColor=#d97706;strokeWidth=1.8;fontSize=12;fontColor=#78350f;align=center;" parent="1" vertex="1">
+          <mxGeometry x="450" y="191" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 3: Confirmada / Activa -->
+        <mxCell id="st_confirmada" value="&lt;b&gt;Confirmada / Activa&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / registrarReservaBD()&lt;br&gt;do / emitirVoucherDigital()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.8;fontSize=12;fontColor=#14532d;align=center;" parent="1" vertex="1">
+          <mxGeometry x="750" y="191" width="210" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 4: En Estadía (Check-In) -->
+        <mxCell id="st_estadia" value="&lt;b&gt;En Estadía (Check-In)&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / marcarHabitacionOcupada()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.8;fontSize=12;fontColor=#1e3a8a;align=center;" parent="1" vertex="1">
+          <mxGeometry x="750" y="345" width="210" height="75" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 5: Finalizada (Check-Out) -->
+        <mxCell id="st_finalizada" value="&lt;b&gt;Finalizada (Check-Out)&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;exit / derivarALimpieza(PENDIENTE)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#f1f5f9;strokeColor=#475569;strokeWidth=1.8;fontSize=12;fontColor=#1e293b;align=center;" parent="1" vertex="1">
+          <mxGeometry x="750" y="475" width="210" height="75" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado 6: Cancelada -->
+        <mxCell id="st_cancelada" value="&lt;b&gt;Cancelada&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / liberarFechasHabitacion()&lt;br&gt;do / actualizarMisReservas()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=1.8;fontSize=12;fontColor=#7f1d1d;align=center;" parent="1" vertex="1">
+          <mxGeometry x="450" y="380" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Estado Final -->
+        <mxCell id="end" value="" style="ellipse;html=1;shape=endState;fillColor=#1e293b;strokeColor=#1e293b;" parent="1" vertex="1">
+          <mxGeometry x="534" y="505" width="32" height="32" as="geometry"/>
+        </mxCell>
+
+        <!-- Transiciones -->
+        <mxCell id="t1" value="iniciarBúsqueda()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="start" target="st_consulta">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t2" value="seleccionarHabitación()&#xa;[disponibleEnFechas]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_consulta" target="st_pago">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t3" value="procesarPago()&#xa;[pago aprobado]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#16a34a;fontSize=11;fontColor=#14532d;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_pago" target="st_confirmada">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t4" value="pagoRechazado / cancelar" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#dc2626;fontSize=11;fontColor=#991b1b;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_pago" target="st_cancelada">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t5" value="cancelarReserva()&#xa;[desde Mis Reservas]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#dc2626;fontSize=11;fontColor=#991b1b;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_confirmada" target="st_cancelada">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="710" y="255"/>
+              <mxPoint x="710" y="405"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t6" value="registrarCheckIn()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_confirmada" target="st_estadia">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t7" value="registrarCheckOut()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="st_estadia" target="st_finalizada">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;" parent="1" edge="1" source="st_cancelada" target="end">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;" parent="1" edge="1" source="st_finalizada" target="end">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

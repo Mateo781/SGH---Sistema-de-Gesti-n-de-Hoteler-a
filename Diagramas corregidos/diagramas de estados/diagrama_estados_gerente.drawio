@@ -1,0 +1,167 @@
+<?xml version="1.0" ?>
+<mxfile host="Electron" modified="2026-11-30T12:15:00.000Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="diag_estados_gerente" name="Diagrama de Estados - Módulo Gerente">
+    <mxGraphModel dx="1200" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="760" background="#ffffff">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Contenedor Principal -->
+        <mxCell id="box" value="Diagrama de Estados UML — Módulo Gerente: Auditoría de Habitaciones, Usuarios y Reportes (620 SGH)" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#f8fafc;strokeColor=#475569;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=14;fontColor=#1e293b;align=left;spacingLeft=20;spacingTop=12;" parent="1" vertex="1">
+          <mxGeometry x="30" y="25" width="1060" height="710" as="geometry"/>
+        </mxCell>
+
+        <!-- SUBCONTENEDOR 1: Auditoría de Habitaciones -->
+        <mxCell id="sub1" value="1. Estado de Auditoría de Habitación" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#cbd5e1;strokeWidth=1.5;dashed=1;verticalAlign=top;fontStyle=1;fontSize=12;fontColor=#334155;align=left;spacingLeft=12;spacingTop=8;" parent="1" vertex="1">
+          <mxGeometry x="55" y="70" width="1010" height="350" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s1_start" value="" style="ellipse;html=1;shape=startState;fillColor=#1e293b;strokeColor=#1e293b;" parent="1" vertex="1">
+          <mxGeometry x="85" y="210" width="30" height="30" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s1_pend" value="&lt;b&gt;PENDIENTE_AUDITORÍA&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;do / verificarChecklistYTarifa()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.8;fontSize=12;fontColor=#1e3a8a;align=center;" parent="1" vertex="1">
+          <mxGeometry x="190" y="190" width="210" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s1_aprob" value="&lt;b&gt;APROBADA&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / actualizarTarifaYScore()&lt;br&gt;do / habilitarComercialización()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.8;fontSize=12;fontColor=#14532d;align=center;" parent="1" vertex="1">
+          <mxGeometry x="520" y="105" width="220" height="75" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s1_obs" value="&lt;b&gt;OBSERVADA&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / registrarHallazgos()&lt;br&gt;do / derivarALimpieza(PENDIENTE)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#fef3c7;strokeColor=#d97706;strokeWidth=1.8;fontSize=12;fontColor=#78350f;align=center;" parent="1" vertex="1">
+          <mxGeometry x="520" y="205" width="220" height="75" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s1_bloq" value="&lt;b&gt;BLOQUEADA&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / pasarAMantenimiento()&lt;br&gt;do / crearIncidenciaUrgente()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=1.8;fontSize=12;fontColor=#7f1d1d;align=center;" parent="1" vertex="1">
+          <mxGeometry x="520" y="310" width="220" height="75" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s1_end" value="" style="ellipse;html=1;shape=endState;fillColor=#1e293b;strokeColor=#1e293b;" parent="1" vertex="1">
+          <mxGeometry x="890" y="127" width="30" height="30" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t1_1" value="alta / revisión" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s1_start" target="s1_pend">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t1_2" value="dictamen(APROBADA)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#16a34a;fontSize=11;fontColor=#14532d;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s1_pend" target="s1_aprob">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="295" y="142"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t1_3" value="dictamen(OBSERVADA)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#d97706;fontSize=11;fontColor=#78350f;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s1_pend" target="s1_obs">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t1_4" value="dictamen(BLOQUEADA)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#dc2626;fontSize=11;fontColor=#991b1b;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s1_pend" target="s1_bloq">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="295" y="347"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t1_5" value="reAuditar() [limpieza completada]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.4;strokeColor=#475569;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s1_obs" target="s1_pend">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="630" y="295"/>
+              <mxPoint x="350" y="295"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t1_6" value="reAuditar() [reparación resuelta]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.4;strokeColor=#475569;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s1_bloq" target="s1_pend">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="630" y="405"/>
+              <mxPoint x="240" y="405"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t1_7" value="ciclo cerrado" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s1_aprob" target="s1_end">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- SUBCONTENEDOR 2: Ciclo de Vida de Usuario -->
+        <mxCell id="sub2" value="2. Estado de Cuenta de Usuario" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#cbd5e1;strokeWidth=1.5;dashed=1;verticalAlign=top;fontStyle=1;fontSize=12;fontColor=#334155;align=left;spacingLeft=12;spacingTop=8;" parent="1" vertex="1">
+          <mxGeometry x="55" y="445" width="490" height="265" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s2_start" value="" style="ellipse;html=1;shape=startState;fillColor=#1e293b;strokeColor=#1e293b;" parent="1" vertex="1">
+          <mxGeometry x="80" y="535" width="28" height="28" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s2_activo" value="&lt;b&gt;ACTIVO&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / asignarRolYPermisos()&lt;br&gt;do / permitirAccesoPortal()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.8;fontSize=12;fontColor=#14532d;align=center;" parent="1" vertex="1">
+          <mxGeometry x="175" y="512" width="180" height="75" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s2_inhab" value="&lt;b&gt;INHABILITADO&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / revocarSesiones()&lt;br&gt;do / bloquearInicioSesion()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=1.8;fontSize=12;fontColor=#7f1d1d;align=center;" parent="1" vertex="1">
+          <mxGeometry x="175" y="618" width="180" height="72" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t2_1" value="crear()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s2_start" target="s2_activo">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t2_2" value="inhabilitarUsuario()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#dc2626;fontSize=11;fontColor=#991b1b;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s2_activo" target="s2_inhab">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="220" y="602"/>
+              <mxPoint x="220" y="602"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t2_3" value="reactivarUsuario()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#16a34a;fontSize=11;fontColor=#14532d;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s2_inhab" target="s2_activo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="315" y="602"/>
+              <mxPoint x="315" y="602"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- SUBCONTENEDOR 3: Reporte Ejecutivo -->
+        <mxCell id="sub3" value="3. Estado de Reporte Ejecutivo" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#cbd5e1;strokeWidth=1.5;dashed=1;verticalAlign=top;fontStyle=1;fontSize=12;fontColor=#334155;align=left;spacingLeft=12;spacingTop=8;" parent="1" vertex="1">
+          <mxGeometry x="565" y="445" width="500" height="265" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s3_start" value="" style="ellipse;html=1;shape=startState;fillColor=#1e293b;strokeColor=#1e293b;" parent="1" vertex="1">
+          <mxGeometry x="590" y="535" width="28" height="28" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s3_gen" value="&lt;b&gt;GENERADO&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / consolidarKPIs()&lt;br&gt;do / guardarEnHistorial()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.8;fontSize=12;fontColor=#1e3a8a;align=center;" parent="1" vertex="1">
+          <mxGeometry x="680" y="512" width="175" height="75" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s3_env" value="&lt;b&gt;ENVIADO_POR_CORREO&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;entry / despacharDestinatarios()" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.8;fontSize=12;fontColor=#14532d;align=center;" parent="1" vertex="1">
+          <mxGeometry x="680" y="618" width="175" height="72" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s3_end" value="" style="ellipse;html=1;shape=endState;fillColor=#1e293b;strokeColor=#1e293b;" parent="1" vertex="1">
+          <mxGeometry x="980" y="580" width="28" height="28" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t3_1" value="generar()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s3_start" target="s3_gen">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t3_2" value="enviarPorCorreo()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#16a34a;fontSize=11;fontColor=#14532d;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s3_gen" target="s3_env">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t3_3" value="consultarHistorial()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="s3_gen" target="s3_end">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="t3_4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;endSize=8;strokeWidth=1.5;strokeColor=#334155;" parent="1" edge="1" source="s3_env" target="s3_end">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
